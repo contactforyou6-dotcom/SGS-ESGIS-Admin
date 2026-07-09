@@ -1,0 +1,1 @@
+- [SGS ESGIS architecture](sgs-esgis-arch.md) — localStorage SPA, all business logic in sgs-store.ts, no backend dependency

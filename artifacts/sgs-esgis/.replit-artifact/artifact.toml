@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "SGS ESGIS v2.0"
+version = "1.0.0"
+id = "artifacts/sgs-esgis"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19687
+
+[services.development]
+run = "pnpm --filter @workspace/sgs-esgis run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sgs-esgis", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/sgs-esgis/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19687"
+BASE_PATH = "/"

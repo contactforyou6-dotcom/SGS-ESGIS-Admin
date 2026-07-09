@@ -1,0 +1,54 @@
+CONSIGNE DE DÉVELOPPEMENT POUR L'APPLICATION SGS ESGIS VERSION 2.0
+
+OBJECTIF GÉNÉRAL
+Agis comme un ingénieur full-stack senior. Développe une application web complète, responsive et à page unique (SPA) appelée SGS ESGIS v2.0 (Système de Gestion des Salles). Cette application est un outil sur-mesure de planification des cours conçu exclusivement pour l'université ESGIS (site officiel : https://www.esgis.org/). L'application doit utiliser le stockage local (localStorage) pour la persistance des données via un store centralisé nommé sgs-store.ts. Elle doit adopter le design de l'université et intégrer un système de filtrage et de sécurité très strict.
+
+CHARTE GRAPHIQUE ET DESIGN (BRANDING ESGIS)
+L'interface utilisateur doit respecter l'identité visuelle officielle du site de l'ESGIS. Utilise des composants modernes et épurés avec le framework Tailwind CSS :
+
+Couleur principale : Bleu Marine Royal (#0D3B66 ou #1E3A8A) pour les barres de navigation, les boutons principaux et les titres de sections.
+
+Couleur secondaire : Jaune Or (#F4D35E ou #EAB308) pour l'état actif des boutons, les sélections et les alertes importantes.
+
+Fonds d'écran : Blanc pur (#FFFFFF) pour les cartes et les tableaux, et Gris très clair (#F8FAFC) pour le fond général des pages.
+
+NOUVELLE ARCHITECTURE DE FILTRAGE DES COURS
+L'affichage du planning doit obligatoirement suivre l'organisation réelle de l'ESGIS à travers un parcours de filtrage en cascade à 4 niveaux :
+
+Niveau 1 : Les Pôles (qui correspondent aux 3 campus géographiques de l'université) : Adidogomé, Avédji, Kodjoviacopé.
+
+Niveau 2 : Les Filières (les grands domaines) : Informatique et numérique, Gestion, commerce et Management, Communication et sciences humaines.
+
+Niveau 3 : Les Spécialités (les branches précises, exemple pour l'informatique) : Sécurité Informatique et Réseaux, Génie Logiciel / Développement d'Applications, Systèmes d'Information et Data.
+
+Niveau 4 : Les Années d'études (Cycles LMD) : Licence 1, Licence 2, Licence 3, Master 1, Master 2.
+
+Comportement de l'interface : Lorsqu'un étudiant se connecte, l'application détecte son profil et filtre instantanément le planning pour n'afficher que les cours qui correspondent à son Campus, sa Filière, sa Spécialité et son Année. Pour un utilisateur non connecté ou un enseignant, l'interface doit afficher des boutons cliquables permettant de descendre manuellement cette arborescence (Pôle puis Filière puis Spécialité puis Année) afin d'isoler un emploi du temps précis.
+
+SYSTÈME D'AUTHENTIFICATION UNIQUE PAR MATRICULE
+Supprime définitivement l'utilisation des adresses e-mail pour la connexion et l'inscription. Utilise l'identité universitaire suivante :
+
+Données d'un utilisateur : un identifiant unique, un nom, un prénom, un numéro de matricule (clé unique, exemple : M23-INF-048), un mot de passe (qui doit être sécurisé/haché), un rôle (admin, enseignant ou etudiant).
+
+Spécificités Étudiant : Lors de l'inscription, l'étudiant doit obligatoirement renseigner son nom, prénom, matricule, mot de passe, et sélectionner dans des listes déroulantes son Pôle (campus), sa Filière, sa Spécialité et son Année d'étude. Le système doit bloquer l'inscription si le matricule existe déjà dans le localStorage.
+
+Spécificités Enseignant : Lors de l'inscription, l'enseignant renseigne son nom, prénom, matricule, mot de passe, mais doit obligatoirement saisir une clé secrète administrative globale qui est "ENS-ESGIS-2026". Si cette clé est absente ou fausse, l'inscription est annulée. Les enseignants n'ont pas de pôle ou de filière fixe à l'inscription car ils peuvent intervenir partout.
+
+Connexion (Login) : L'écran de connexion demande uniquement le Matricule et le Mot de passe. Si les identifiants sont corrects, la session est créée, sinon une erreur générique s'affiche. Le rôle "admin" ne peut pas être créé via le formulaire d'inscription public, il est totalement interdit.
+
+LOGIQUE MÉTIER DU STORE (sgs-store.ts) ET SÉCURITÉ REQUISE
+Le fichier sgs-store.ts doit gérer trois collections dans le localStorage : sgs:utilisateurs, sgs:salles, et sgs:reservations. Applique strictement les règles de sécurité suivantes :
+
+Résolution de l'encombrement du planning : Crée une fonction nommée getActiveReservations() qui filtre la liste globale pour ne renvoyer que les réservations dont la date est supérieure ou égale à la date du jour (format YYYY-MM-DD). C'est cette fonction filtrée qui doit charger le planning par défaut afin de masquer automatiquement les anciens cours (comme ceux du mois de juin) qui encombrent l'écran. Crée un onglet séparé nommé "Historique" pour permettre de voir le passé si besoin.
+
+Sécurisation de l'annulation des cours (Non-répudiation) : Un enseignant connecté peut uniquement supprimer une réservation si son propre identifiant correspond exactement à l'identifiant du créateur du cours. Il est interdit d'annuler le cours d'un collègue. Seul le rôle "admin" a le droit de supprimer n'importe quelle réservation.
+
+Moteur anticollision avancé : Lors de la création d'une réservation, l'application doit vérifier le statut de la salle dans le catalogue des infrastructures. Si la salle est marquée avec le statut "Indisponible" (pour cause de travaux ou de maintenance), le système doit bloquer l'enregistrement. De plus, le système doit rejeter la réservation si un autre cours d'une autre classe occupe déjà cette même salle sur le même créneau horaire, à la minute près.
+
+SÉCURITÉ DES ROUTES ET ÉCRANS
+
+Protection des pages : Met en place un système de vérification des accès. Si un utilisateur n'est pas connecté (aucune session valide dans le localStorage) et qu'il tente de taper directement l'adresse d'une page interne dans son navigateur, l'application doit immédiatement intercepter l'action et le rediriger vers la page de login.
+
+Tableau de bord Administrateur : L'admin doit disposer d'un écran spécifique pour voir les statistiques d'occupation des salles par campus, modifier le statut d'une salle ("Disponible" ou "Indisponible"), et purger manuellement les anciennes données si nécessaire.
+
+Génère un code propre, entièrement fonctionnel, commenté en français, incluant le fichier store TypeScript et les composants visuels HTML/Tailwind CSS correspondants. Tous les contrôles de sécurité et validations de données doivent être exécutés du côté du store pour éviter le contournement par l'interface graphique.
