@@ -1,8 +1,5 @@
 /**
  * Page de planning SGS-ESGIS v2.0
- * - Étudiants connectés : filtre automatique sur leur profil
- * - Enseignants / Visiteurs : navigation manuelle en cascade
- * - Enseignants / Admin : bouton pour créer une réservation
  */
 
 import { useState, useCallback } from 'react';
@@ -15,7 +12,7 @@ import { FilterCascade, FiltreActif } from '@/components/FilterCascade';
 import { ReservationForm } from '@/components/ReservationForm';
 import {
   CalendarPlus, Trash2, Calendar, Clock, MapPin, Users,
-  BookOpen, AlertCircle, ChevronRight, Search
+  AlertCircle, ChevronRight, Search
 } from 'lucide-react';
 
 function CarteReservation({
@@ -46,66 +43,77 @@ function CarteReservation({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow p-4 group">
+    <div className="bg-card rounded-3xl border border-card-border shadow-sm hover:shadow-xl hover:shadow-black/5 transition-all p-5 group flex flex-col h-full relative overflow-hidden">
+      {/* Accent Top Border */}
+      <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-secondary opacity-80" />
+
       {/* En-tête de la carte */}
-      <div className="flex items-start justify-between gap-2 mb-3">
+      <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-gray-800 truncate">{reservation.titre}</h3>
+          <h3 className="font-extrabold text-foreground text-lg leading-tight truncate">{reservation.titre}</h3>
           {reservation.description && (
-            <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{reservation.description}</p>
+            <p className="text-sm font-medium text-muted-foreground mt-1 line-clamp-2 leading-relaxed">{reservation.description}</p>
           )}
         </div>
         {peutSupprimer && (
           <button
             onClick={handleSupprimer}
-            className={`shrink-0 p-1.5 rounded-lg transition-colors text-xs font-medium ${
+            className={`shrink-0 p-2 rounded-xl transition-colors text-xs font-bold ${
               confirmation
-                ? 'bg-red-600 text-white animate-pulse'
-                : 'text-gray-400 hover:text-red-500 hover:bg-red-50'
+                ? 'bg-red-500 text-white animate-pulse shadow-md shadow-red-500/20'
+                : 'text-muted-foreground hover:text-red-500 hover:bg-red-50'
             }`}
             title={confirmation ? 'Cliquer encore pour confirmer' : 'Annuler ce cours'}
           >
             {confirmation ? (
-              <span className="flex items-center gap-1">
-                <Trash2 size={13} /> Confirmer
+              <span className="flex items-center gap-1.5">
+                <Trash2 size={14} /> Confirmer
               </span>
             ) : (
-              <Trash2 size={15} />
+              <Trash2 size={18} />
             )}
           </button>
         )}
       </div>
 
       {/* Métadonnées */}
-      <div className="space-y-1.5 text-xs text-gray-600">
-        <div className="flex items-center gap-1.5">
-          <Calendar size={13} className="text-[#0D3B66] shrink-0" />
+      <div className="space-y-2.5 text-sm font-medium text-foreground mb-5 flex-1">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Calendar size={16} />
+          </div>
           <span className="capitalize">{dateFormatee}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Clock size={13} className="text-[#0D3B66] shrink-0" />
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+            <Clock size={16} />
+          </div>
           <span>{reservation.heureDebut} – {reservation.heureFin}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <MapPin size={13} className="text-[#0D3B66] shrink-0" />
-          <span>{salle ? `${salle.nom} — ${salle.batiment}` : 'Salle inconnue'}</span>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-accent/20 text-[#B45309] flex items-center justify-center shrink-0">
+            <MapPin size={16} />
+          </div>
+          <span>{salle ? <><span className="font-bold">{salle.nom}</span> — {salle.batiment}</> : 'Salle inconnue'}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Users size={13} className="text-[#0D3B66] shrink-0" />
-          <span>{reservation.annee} · {reservation.specialite}</span>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+            <Users size={16} />
+          </div>
+          <span className="truncate">{reservation.annee} · {reservation.specialite}</span>
         </div>
       </div>
 
       {/* Badge filière */}
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-medium">
+      <div className="mt-auto pt-4 border-t border-border flex flex-wrap gap-2">
+        <span className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-lg font-bold tracking-wide">
           {reservation.pole}
         </span>
-        <span className="text-xs bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded-full font-medium">
+        <span className="text-xs bg-accent/20 text-[#B45309] px-2.5 py-1 rounded-lg font-bold tracking-wide">
           {reservation.filiere.split(',')[0]}
         </span>
         {enseignant && (
-          <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+          <span className="text-xs bg-muted text-foreground px-2.5 py-1 rounded-lg font-bold ml-auto">
             {enseignant.prenom} {enseignant.nom}
           </span>
         )}
@@ -135,7 +143,6 @@ export function PlanningPage() {
   const [erreurSuppression, setErreurSuppression] = useState('');
   const [recherche, setRecherche] = useState('');
 
-  // Filtre : pré-rempli pour les étudiants
   const filtreInitial: FiltreActif = session?.role === 'etudiant'
     ? {
         pole: session.pole,
@@ -163,7 +170,6 @@ export function PlanningPage() {
     }
   };
 
-  // Filtrage + recherche
   let reservationsFiltrees = getReservationsFiltrees(reservations, {
     pole: filtre.pole as Pole | undefined,
     filiere: filtre.filiere as Filiere | undefined,
@@ -181,162 +187,149 @@ export function PlanningPage() {
   }
 
   const groupesParDate = grouperParDate(reservationsFiltrees);
-
   const peutCreer = session?.role === 'admin' || session?.role === 'enseignant';
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      {/* En-tête de page */}
-      <div className="bg-[#0D3B66] text-white">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <h1 className="text-xl font-bold flex items-center gap-2">
-                <BookOpen size={22} className="text-yellow-400" />
-                Planning des cours
-              </h1>
-              <p className="text-blue-200 text-sm mt-0.5">
-                {session
-                  ? `Connecté en tant que ${session.prenom} ${session.nom} (${session.role})`
-                  : 'Consultation sans connexion — utilisez les filtres pour naviguer'}
-              </p>
-            </div>
-            {peutCreer && (
-              <button
-                onClick={() => setFormulaireOuvert(true)}
-                className="flex items-center gap-2 bg-yellow-400 hover:bg-yellow-300 text-blue-900 font-semibold px-4 py-2.5 rounded-xl text-sm transition-colors shadow-sm"
-              >
-                <CalendarPlus size={17} />
-                Nouveau cours
-              </button>
-            )}
-          </div>
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 pb-20">
+      {/* Header Area */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">Planning des cours</h1>
+          <p className="text-muted-foreground font-medium mt-2 text-base">
+            {session
+              ? `Bienvenue, ${session.prenom} ${session.nom} — Consultez votre emploi du temps.`
+              : 'Consultation publique — Utilisez les filtres pour naviguer.'}
+          </p>
         </div>
+        {peutCreer && (
+          <button
+            onClick={() => setFormulaireOuvert(true)}
+            className="flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold px-6 py-3.5 rounded-2xl text-sm transition-all shadow-xl shadow-primary/20 shrink-0 hover:scale-[1.02] active:scale-[0.98]"
+          >
+            <CalendarPlus size={20} />
+            Nouveau cours
+          </button>
+        )}
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Panneau de filtrage */}
-          <div className="lg:col-span-1 space-y-4">
-            <FilterCascade
-              filtre={filtre}
-              onFiltreChange={setFiltre}
-              verrouille={session?.role === 'etudiant'}
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        {/* Sidebar Panneau de filtrage */}
+        <div className="lg:col-span-1 space-y-6">
+          <FilterCascade
+            filtre={filtre}
+            onFiltreChange={setFiltre}
+            verrouille={session?.role === 'etudiant'}
+          />
 
-            {/* Barre de recherche */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-              <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 block">
-                Rechercher un cours
-              </label>
-              <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input
-                  type="text"
-                  className="w-full border border-gray-200 rounded-lg pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Titre, filière..."
-                  value={recherche}
-                  onChange={e => setRecherche(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* Résumé statistique */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Résumé</p>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Cours affichés</span>
-                  <span className="font-semibold text-[#0D3B66]">{reservationsFiltrees.length}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Total actif</span>
-                  <span className="font-semibold text-gray-700">{reservations.length}</span>
-                </div>
-              </div>
+          <div className="bg-card rounded-3xl shadow-sm border border-card-border p-5">
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3 block">
+              Rechercher
+            </label>
+            <div className="relative">
+              <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                className="w-full bg-background border-2 border-border rounded-xl pl-11 pr-4 py-3 text-sm font-semibold transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary placeholder:font-medium"
+                placeholder="Titre, filière..."
+                value={recherche}
+                onChange={e => setRecherche(e.target.value)}
+              />
             </div>
           </div>
 
-          {/* Grille du planning */}
-          <div className="lg:col-span-3">
-            {erreurSuppression && (
-              <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm mb-4">
-                <AlertCircle size={16} />
-                {erreurSuppression}
+          <div className="bg-card rounded-3xl shadow-sm border border-card-border p-5">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">Aperçu</p>
+            <div className="space-y-3 text-sm font-semibold">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Cours affichés</span>
+                <span className="bg-primary/10 text-primary px-3 py-1 rounded-lg text-base">{reservationsFiltrees.length}</span>
               </div>
-            )}
-
-            {groupesParDate.size === 0 ? (
-              <div className="text-center py-20 text-gray-400">
-                <Calendar size={48} className="mx-auto mb-3 opacity-30" />
-                <p className="font-medium text-gray-500">Aucun cours à afficher</p>
-                <p className="text-sm mt-1">
-                  {Object.values(filtre).some(Boolean)
-                    ? 'Essayez de modifier vos filtres'
-                    : 'Le planning est vide pour le moment'}
-                </p>
-                {peutCreer && (
-                  <button
-                    onClick={() => setFormulaireOuvert(true)}
-                    className="mt-4 bg-[#0D3B66] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition-colors"
-                  >
-                    Créer le premier cours
-                  </button>
-                )}
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Total du campus</span>
+                <span className="bg-muted text-foreground px-3 py-1 rounded-lg text-base">{reservations.length}</span>
               </div>
-            ) : (
-              <div className="space-y-6">
-                {Array.from(groupesParDate.entries()).map(([date, items]) => {
-                  const d = new Date(date + 'T00:00:00');
-                  const estAujourdhui = date === new Date().toISOString().split('T')[0];
-                  const dateLabel = d.toLocaleDateString('fr-FR', {
-                    weekday: 'long', day: 'numeric', month: 'long'
-                  });
+            </div>
+          </div>
+        </div>
 
-                  return (
-                    <div key={date}>
-                      {/* En-tête de la journée */}
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
-                          estAujourdhui
-                            ? 'bg-yellow-400 text-blue-900'
-                            : 'bg-[#0D3B66] text-white'
-                        }`}>
-                          {estAujourdhui ? "Aujourd'hui" : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-                        </div>
-                        <div className="flex items-center gap-1 text-gray-500 text-sm">
-                          <ChevronRight size={14} />
-                          <span className="capitalize">{dateLabel}</span>
-                          <span className="ml-1 text-xs bg-gray-100 px-2 py-0.5 rounded-full">
-                            {items.length} cours
-                          </span>
-                        </div>
+        {/* Grille du planning */}
+        <div className="lg:col-span-3">
+          {erreurSuppression && (
+            <div className="flex items-center gap-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl p-4 text-sm mb-6 shadow-sm">
+              <AlertCircle size={20} className="text-red-500" />
+              <span className="font-bold">{erreurSuppression}</span>
+            </div>
+          )}
+
+          {groupesParDate.size === 0 ? (
+            <div className="text-center py-32 bg-white rounded-3xl border border-border border-dashed">
+              <Calendar size={64} className="mx-auto mb-4 text-muted-foreground/30" />
+              <p className="text-xl font-extrabold text-foreground mb-2">Aucun cours prévu</p>
+              <p className="text-muted-foreground font-medium max-w-sm mx-auto">
+                {Object.values(filtre).some(Boolean)
+                  ? 'Il n\'y a pas de cours correspondant à vos filtres actuels. Essayez de les modifier.'
+                  : 'Le planning est entièrement vide pour le moment.'}
+              </p>
+              {peutCreer && (
+                <button
+                  onClick={() => setFormulaireOuvert(true)}
+                  className="mt-8 bg-primary text-white px-6 py-3 rounded-xl text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all hover:scale-[1.02]"
+                >
+                  Planifier le premier cours
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-12">
+              {Array.from(groupesParDate.entries()).map(([date, items]) => {
+                const d = new Date(date + 'T00:00:00');
+                const estAujourdhui = date === new Date().toISOString().split('T')[0];
+                const dateLabel = d.toLocaleDateString('fr-FR', {
+                  weekday: 'long', day: 'numeric', month: 'long'
+                });
+
+                return (
+                  <div key={date} className="relative">
+                    {/* Date Header */}
+                    <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl pb-4 mb-4 flex items-center gap-4">
+                      <div className={`px-4 py-2 rounded-xl text-sm font-bold shadow-sm ${
+                        estAujourdhui
+                          ? 'bg-gradient-to-r from-accent to-[#FDE68A] text-[#78350F]'
+                          : 'bg-white border border-border text-foreground'
+                      }`}>
+                        {estAujourdhui ? "Aujourd'hui" : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
                       </div>
-
-                      {/* Cartes des réservations */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                        {items.map(r => (
-                          <CarteReservation
-                            key={r.id}
-                            reservation={r}
-                            onSupprimer={handleSupprimer}
-                            peutSupprimer={
-                              session?.role === 'admin' ||
-                              (session?.role === 'enseignant' && r.enseignantId === session.utilisateurId)
-                            }
-                          />
-                        ))}
+                      <div className="flex items-center gap-2 text-muted-foreground text-sm font-semibold">
+                        <ChevronRight size={16} />
+                        <span className="capitalize">{dateLabel}</span>
+                        <span className="ml-2 text-xs bg-muted px-2.5 py-1 rounded-lg">
+                          {items.length} cours
+                        </span>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+
+                    {/* Cartes */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                      {items.map(r => (
+                        <CarteReservation
+                          key={r.id}
+                          reservation={r}
+                          onSupprimer={handleSupprimer}
+                          peutSupprimer={
+                            session?.role === 'admin' ||
+                            (session?.role === 'enseignant' && r.enseignantId === session.utilisateurId)
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Formulaire de réservation */}
       {formulaireOuvert && (
         <ReservationForm
           onFermer={() => setFormulaireOuvert(false)}

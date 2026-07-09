@@ -1,8 +1,5 @@
 /**
  * Page d'inscription SGS-ESGIS v2.0
- * - Onglet Étudiant  : cascade Pôle → Filière → Spécialité → Année
- * - Onglet Enseignant : matricule pré-assigné par admin + clé secrète nominative
- * L'inscription Admin est strictement interdite via ce formulaire.
  */
 
 import { useState } from 'react';
@@ -14,7 +11,7 @@ import {
 } from '@/store/sgs-store';
 import {
   BookOpen, AlertCircle, CheckCircle, Eye, EyeOff,
-  GraduationCap, Users, KeyRound, Info,
+  GraduationCap, Users, KeyRound, Info, CalendarRange
 } from 'lucide-react';
 
 export function RegisterPage() {
@@ -82,89 +79,117 @@ export function RegisterPage() {
     }
   };
 
-  const inputCls = "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
-  const labelCls = "block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1";
+  const inputCls = "w-full bg-background border-2 border-border/60 rounded-xl px-4 py-3 text-sm font-semibold transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary placeholder:text-muted-foreground placeholder:font-medium";
+  const labelCls = "block text-xs font-bold text-foreground mb-1.5";
 
   if (succes) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4">
-        <div className="text-center">
-          <CheckCircle size={56} className="text-green-500 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-gray-800">Inscription réussie !</h2>
-          <p className="text-gray-500 text-sm mt-2">Redirection vers la connexion...</p>
+      <div className="min-h-[100dvh] bg-background flex flex-col md:flex-row">
+        <div className="flex-1 flex items-center justify-center p-6 bg-white">
+          <div className="text-center animate-in fade-in zoom-in duration-500">
+            <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <CheckCircle size={48} className="text-green-500" />
+            </div>
+            <h2 className="text-3xl font-extrabold text-foreground tracking-tight">Inscription réussie !</h2>
+            <p className="text-muted-foreground font-medium mt-3 text-lg">Redirection vers la connexion...</p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center px-4 py-12">
-      <div className="w-full max-w-lg">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-[#0D3B66] rounded-2xl shadow-lg mb-4">
-            <BookOpen size={32} className="text-yellow-400" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#0D3B66]">Créer un compte</h1>
-          <p className="text-gray-400 text-sm mt-1">Université ESGIS — SGS v2.0</p>
+    <div className="min-h-[100dvh] bg-background flex flex-col md:flex-row-reverse">
+      {/* Visual side */}
+      <div className="hidden md:flex flex-1 relative bg-gradient-to-br from-primary via-[#63339F] to-secondary p-12 overflow-hidden items-center justify-center">
+        <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
+          <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-accent blur-[120px]"></div>
+          <div className="absolute top-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-[#3B1E6B] blur-[120px]"></div>
         </div>
+        
+        <div className="relative z-10 text-white max-w-lg">
+          <div className="bg-white/10 backdrop-blur-md p-4 rounded-3xl inline-block mb-8 border border-white/20 shadow-xl">
+            <CalendarRange size={48} className="text-accent" />
+          </div>
+          <h1 className="text-5xl font-extrabold mb-6 leading-tight tracking-tight">
+            Rejoignez la <br/>
+            <span className="text-accent">communauté.</span>
+          </h1>
+          <p className="text-xl text-white/80 leading-relaxed font-medium">
+            Accédez à votre emploi du temps personnalisé, soyez notifié des changements et gérez vos réservations en toute simplicité.
+          </p>
+        </div>
+      </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100">
-          {/* Onglets */}
-          <div className="flex border-b border-gray-100">
+      {/* Form side */}
+      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 bg-white relative overflow-y-auto">
+        <div className="w-full max-w-lg py-8">
+          <div className="md:hidden text-center mb-8">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-3xl shadow-xl shadow-primary/20 mb-4">
+              <BookOpen size={32} className="text-accent" />
+            </div>
+            <h1 className="text-2xl font-extrabold text-foreground tracking-tight">SGS ESGIS</h1>
+          </div>
+
+          <div className="mb-8">
+            <h2 className="text-3xl font-extrabold text-foreground mb-2 tracking-tight">Créer un compte</h2>
+            <p className="text-muted-foreground font-medium text-base">Remplissez les informations ci-dessous.</p>
+          </div>
+
+          <div className="bg-background rounded-3xl border-2 border-border/50 p-2 mb-8 flex gap-2">
             <button
+              type="button"
               onClick={() => changerOnglet('etudiant')}
-              className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold rounded-tl-2xl transition-colors ${
+              className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold transition-all ${
                 onglet === 'etudiant'
-                  ? 'text-[#0D3B66] border-b-2 border-[#0D3B66] bg-blue-50/50'
-                  : 'text-gray-400 hover:text-gray-600'
+                  ? 'bg-white text-primary shadow-sm border border-border/50'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
               }`}
             >
-              <GraduationCap size={17} />
+              <GraduationCap size={18} />
               Étudiant
             </button>
             <button
+              type="button"
               onClick={() => changerOnglet('enseignant')}
-              className={`flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold rounded-tr-2xl transition-colors ${
+              className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold transition-all ${
                 onglet === 'enseignant'
-                  ? 'text-[#0D3B66] border-b-2 border-[#0D3B66] bg-blue-50/50'
-                  : 'text-gray-400 hover:text-gray-600'
+                  ? 'bg-white text-primary shadow-sm border border-border/50'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
               }`}
             >
-              <Users size={17} />
+              <Users size={18} />
               Enseignant
             </button>
           </div>
 
-          <form onSubmit={soumettre} className="p-6 space-y-4">
+          <form onSubmit={soumettre} className="space-y-5">
             {erreur && (
-              <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <span>{erreur}</span>
+              <div className="flex items-start gap-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl p-4 text-sm animate-in fade-in slide-in-from-top-2">
+                <AlertCircle size={20} className="shrink-0 text-red-500 mt-0.5" />
+                <span className="font-semibold">{erreur}</span>
               </div>
             )}
 
-            {/* Prénom + Nom */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <label className={labelCls}>Prénom *</label>
                 <input type="text" className={inputCls} placeholder="Kofi"
                   value={prenom} onChange={e => setPrenom(e.target.value)} required />
               </div>
-              <div>
+              <div className="space-y-2">
                 <label className={labelCls}>Nom *</label>
                 <input type="text" className={inputCls} placeholder="MENSAH"
                   value={nom} onChange={e => setNom(e.target.value)} required />
               </div>
             </div>
 
-            {/* Mot de passe */}
-            <div>
+            <div className="space-y-2">
               <label className={labelCls}>Mot de passe * (min. 6 caractères)</label>
               <div className="relative">
                 <input
                   type={afficherMDP ? 'text' : 'password'}
-                  className={`${inputCls} pr-10`}
+                  className={`${inputCls} pr-12`}
                   placeholder="Choisissez un mot de passe sécurisé"
                   value={motDePasse}
                   onChange={e => setMDP(e.target.value)}
@@ -172,28 +197,30 @@ export function RegisterPage() {
                   required
                 />
                 <button type="button" onClick={() => setVMDP(!afficherMDP)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                  {afficherMDP ? <EyeOff size={16} /> : <Eye size={16} />}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1">
+                  {afficherMDP ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
             {/* ────────── ÉTUDIANT ────────── */}
             {onglet === 'etudiant' && (
-              <>
-                <div>
+              <div className="space-y-5 pt-2">
+                <div className="space-y-2">
                   <label className={labelCls}>Numéro de matricule *</label>
                   <input type="text" className={inputCls}
                     placeholder="Ex : M23-INF-048"
                     value={matriculeEtu} onChange={e => setMatriculeEtu(e.target.value)} required />
                 </div>
 
-                <div className="border-t border-gray-100 pt-3">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-3">
-                    Profil académique (obligatoire)
-                  </p>
-                  <div className="space-y-3">
-                    <div>
+                <div className="bg-background rounded-2xl border border-border p-5 space-y-4">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <GraduationCap size={18} className="text-primary" />
+                    Profil académique
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
                       <label className={labelCls}>Pôle / Campus *</label>
                       <select className={inputCls} value={pole} required
                         onChange={e => { setPole(e.target.value as Pole); setFiliere(''); setSpec(''); setAnnee(''); }}>
@@ -201,7 +228,7 @@ export function RegisterPage() {
                         {POLES.map(p => <option key={p} value={p}>{p}</option>)}
                       </select>
                     </div>
-                    <div>
+                    <div className="space-y-2">
                       <label className={labelCls}>Filière *</label>
                       <select className={inputCls} value={filiere} required disabled={!pole}
                         onChange={e => { setFiliere(e.target.value as Filiere); setSpec(''); setAnnee(''); }}>
@@ -209,7 +236,7 @@ export function RegisterPage() {
                         {FILIERES.map(f => <option key={f} value={f}>{f}</option>)}
                       </select>
                     </div>
-                    <div>
+                    <div className="space-y-2">
                       <label className={labelCls}>Spécialité *</label>
                       <select className={inputCls} value={specialite} required disabled={!filiere}
                         onChange={e => { setSpec(e.target.value); setAnnee(''); }}>
@@ -217,7 +244,7 @@ export function RegisterPage() {
                         {specialitesDispo.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
-                    <div>
+                    <div className="space-y-2">
                       <label className={labelCls}>Année d'études *</label>
                       <select className={inputCls} value={annee} required disabled={!specialite}
                         onChange={e => setAnnee(e.target.value as Annee)}>
@@ -227,35 +254,25 @@ export function RegisterPage() {
                     </div>
                   </div>
                 </div>
-              </>
+              </div>
             )}
 
             {/* ────────── ENSEIGNANT ────────── */}
             {onglet === 'enseignant' && (
-              <div className="space-y-4">
-                {/* Encart informatif */}
-                <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 flex gap-2.5">
-                  <Info size={16} className="text-blue-500 shrink-0 mt-0.5" />
-                  <div className="text-xs text-blue-700 space-y-1">
-                    <p className="font-semibold">Identifiants fournis par l'administration</p>
-                    <p>
-                      Pour s'inscrire comme enseignant, vous devez disposer d'un <strong>matricule</strong> et
-                      d'une <strong>clé secrète</strong> personnelle, générés spécifiquement pour vous
-                      par l'administrateur du système via le tableau de bord d'administration.
+              <div className="space-y-5 pt-2">
+                <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex gap-3">
+                  <Info size={20} className="text-blue-500 shrink-0 mt-0.5" />
+                  <div className="text-sm text-blue-800 space-y-1">
+                    <p className="font-bold">Identifiants fournis par l'administration</p>
+                    <p className="font-medium opacity-90 leading-relaxed">
+                      Vous devez disposer d'un matricule et d'une clé secrète personnelle générés par l'administration.
                     </p>
-                    <p>Contactez le service de scolarité de l'ESGIS si vous ne les avez pas encore reçus.</p>
                   </div>
                 </div>
 
-                {/* Matricule pré-assigné */}
-                <div>
+                <div className="space-y-2">
                   <label className={labelCls}>
-                    <span className="flex items-center gap-1.5">
-                      Matricule enseignant *
-                      <span className="text-blue-500 font-normal normal-case tracking-normal">
-                        (fourni par l'admin)
-                      </span>
-                    </span>
+                    Matricule enseignant *
                   </label>
                   <input
                     type="text"
@@ -267,34 +284,24 @@ export function RegisterPage() {
                   />
                 </div>
 
-                {/* Clé secrète nominative */}
-                <div>
+                <div className="space-y-2">
                   <label className={labelCls}>
-                    <span className="flex items-center gap-1.5">
-                      <KeyRound size={13} className="text-yellow-500" />
-                      Clé secrète administrative *
-                      <span className="text-blue-500 font-normal normal-case tracking-normal">
-                        (liée à votre matricule)
-                      </span>
-                    </span>
+                    Clé secrète administrative *
                   </label>
                   <div className="relative">
                     <input
                       type={afficherCle ? 'text' : 'password'}
-                      className={`${inputCls} pr-10 font-mono`}
+                      className={`${inputCls} pr-12 font-mono`}
                       placeholder="Ex : CLE-A3F2-K9P1-X7M4"
                       value={cleSecrete}
                       onChange={e => setCle(e.target.value)}
                       required
                     />
                     <button type="button" onClick={() => setVCle(!afficherCle)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                      {afficherCle ? <EyeOff size={16} /> : <Eye size={16} />}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1">
+                      {afficherCle ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Cette clé est unique et à usage unique — elle sera verrouillée après votre inscription.
-                  </p>
                 </div>
               </div>
             )}
@@ -302,15 +309,15 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={chargement}
-              className="w-full bg-[#0D3B66] hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 mt-1"
+              className="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-2xl text-base transition-all shadow-xl shadow-primary/25 disabled:opacity-50 mt-8 hover:scale-[1.01] active:scale-[0.99]"
             >
               {chargement ? 'Inscription...' : 'Créer mon compte'}
             </button>
           </form>
 
-          <p className="text-center text-sm text-gray-500 px-6 pb-6">
+          <p className="text-center text-sm font-semibold text-muted-foreground mt-8">
             Déjà inscrit ?{' '}
-            <Link href="/login" className="text-[#0D3B66] font-semibold hover:underline">
+            <Link href="/login" className="text-primary font-bold hover:underline decoration-2 underline-offset-4">
               Se connecter
             </Link>
           </p>

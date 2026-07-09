@@ -1,11 +1,5 @@
 /**
  * Tableau de bord Administrateur SGS-ESGIS v2.0
- * Onglets :
- *  - Statistiques   : occupation par campus
- *  - Clés Enseignants : génération et gestion des paires matricule/clé
- *  - Salles         : statut des salles (Disponible / Indisponible)
- *  - Utilisateurs   : liste des comptes inscrits
- *  - Maintenance    : purge de l'historique
  */
 
 import { useState, useCallback } from 'react';
@@ -17,15 +11,14 @@ import {
   StatsCampus, Utilisateur, Salle, CleEnseignant,
 } from '@/store/sgs-store';
 import {
-  LayoutDashboard, Users, Building2, Trash2,
+  Users, Building2, Trash2,
   CheckCircle, XCircle, AlertTriangle, RefreshCw,
-  BarChart3, MapPin, GraduationCap, KeyRound, Plus,
+  BarChart3, MapPin, KeyRound, Plus,
   Copy, Check, Pencil, ShieldCheck, ShieldOff, Eye, EyeOff,
 } from 'lucide-react';
 
 type Onglet = 'stats' | 'cles' | 'salles' | 'utilisateurs' | 'maintenance';
 
-// ── Petit composant : bouton copier dans le presse-papier ──
 function BoutonCopier({ texte }: { texte: string }) {
   const [copie, setCopie] = useState(false);
   const copier = () => {
@@ -38,16 +31,15 @@ function BoutonCopier({ texte }: { texte: string }) {
     <button
       onClick={copier}
       title="Copier"
-      className={`p-1.5 rounded-md transition-colors ${
-        copie ? 'text-green-600 bg-green-50' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'
+      className={`p-2 rounded-lg transition-colors ${
+        copie ? 'text-green-600 bg-green-50' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
       }`}
     >
-      {copie ? <Check size={13} /> : <Copy size={13} />}
+      {copie ? <Check size={14} /> : <Copy size={14} />}
     </button>
   );
 }
 
-// ── Section : Gestion des clés enseignants ──
 function OngletClesEnseignants({ onMessage }: { onMessage: (t: 'succes'|'erreur', msg: string) => void }) {
   const session = getSession();
   const [cles, setCles] = useState<CleEnseignant[]>(() =>
@@ -70,7 +62,7 @@ function OngletClesEnseignants({ onMessage }: { onMessage: (t: 'succes'|'erreur'
     const res = genererCleEnseignant(note.trim() || undefined, session);
     setGenerant(false);
     if (res.succes && res.cle) {
-      onMessage('succes', `Clé générée : ${res.cle.matricule} / ${res.cle.cleSecrete}`);
+      onMessage('succes', `Clé générée pour le matricule ${res.cle.matricule}`);
       setNote('');
       actualiser();
     } else {
@@ -110,19 +102,18 @@ function OngletClesEnseignants({ onMessage }: { onMessage: (t: 'succes'|'erreur'
   const nbUtilise = cles.filter(c => c.utilisee).length;
 
   return (
-    <div className="space-y-6">
-      {/* Zone de génération */}
-      <div className="bg-white rounded-xl border border-gray-100 p-5">
-        <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
-          <Plus size={16} className="text-[#0D3B66]" />
-          Générer une nouvelle paire matricule / clé secrète
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="bg-card rounded-3xl border border-card-border p-6 shadow-sm">
+        <h3 className="text-base font-extrabold text-foreground mb-4 flex items-center gap-3">
+          <div className="bg-primary/10 p-2 rounded-xl text-primary"><Plus size={20} /></div>
+          Générer une paire Matricule / Clé
         </h3>
 
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-4">
           <input
             type="text"
-            className="flex-1 border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Note optionnelle (ex : Pour Mme AGBEKO, Département Informatique)"
+            className="flex-1 bg-background border-2 border-border rounded-xl px-4 py-3.5 text-sm font-medium transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary"
+            placeholder="Note optionnelle (ex: M. KOFFI, Dept Info)"
             value={note}
             onChange={e => setNote(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleGenerer()}
@@ -130,122 +121,108 @@ function OngletClesEnseignants({ onMessage }: { onMessage: (t: 'succes'|'erreur'
           <button
             onClick={handleGenerer}
             disabled={generant}
-            className="flex items-center gap-2 bg-[#0D3B66] hover:bg-blue-800 text-white font-semibold px-5 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-60 whitespace-nowrap"
+            className="flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-bold px-8 py-3.5 rounded-xl text-sm transition-all shadow-lg shadow-primary/20 disabled:opacity-60 whitespace-nowrap"
           >
-            <KeyRound size={16} />
-            {generant ? 'Génération...' : 'Générer'}
+            <KeyRound size={18} />
+            {generant ? 'Génération...' : 'Générer la clé'}
           </button>
         </div>
-
-        <p className="text-xs text-gray-400 mt-2">
-          Le matricule sera au format <span className="font-mono">ENS-{new Date().getFullYear()}-NNN</span> et la clé au format <span className="font-mono">CLE-XXXX-XXXX-XXXX</span>.
-          Chaque paire est unique et à usage unique — une fois consommée lors de l'inscription, elle ne peut plus être réutilisée.
-        </p>
       </div>
 
-      {/* Tableau de bord rapide */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-white rounded-xl border border-gray-100 p-4 text-center">
-          <p className="text-2xl font-bold text-[#0D3B66]">{cles.length}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Total généré</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-card rounded-3xl border border-card-border p-6 text-center shadow-sm">
+          <p className="text-4xl font-black text-foreground mb-1">{cles.length}</p>
+          <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Total généré</p>
         </div>
-        <div className="bg-white rounded-xl border border-green-100 p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{nbDispo}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Disponibles</p>
+        <div className="bg-card rounded-3xl border-2 border-green-100 p-6 text-center shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4 opacity-10"><ShieldCheck size={64} className="text-green-500"/></div>
+          <p className="text-4xl font-black text-green-600 mb-1 relative z-10">{nbDispo}</p>
+          <p className="text-sm font-bold text-green-700 uppercase tracking-widest relative z-10">Disponibles</p>
         </div>
-        <div className="bg-white rounded-xl border border-blue-100 p-4 text-center">
-          <p className="text-2xl font-bold text-blue-600">{nbUtilise}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Utilisées</p>
+        <div className="bg-card rounded-3xl border-2 border-primary/10 p-6 text-center shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4 opacity-5"><ShieldOff size={64} className="text-primary"/></div>
+          <p className="text-4xl font-black text-primary mb-1 relative z-10">{nbUtilise}</p>
+          <p className="text-sm font-bold text-primary/70 uppercase tracking-widest relative z-10">Utilisées</p>
         </div>
       </div>
 
-      {/* Filtres + liste */}
-      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-        {/* Barre de filtres */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-50">
-          <div className="flex gap-1">
+      <div className="bg-card rounded-3xl border border-card-border overflow-hidden shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-5 border-b border-border gap-4">
+          <div className="flex gap-2 bg-background p-1 rounded-2xl border border-border">
             {(['toutes', 'disponibles', 'utilisees'] as const).map(f => (
               <button
                 key={f}
                 onClick={() => setFiltre(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors capitalize ${
-                  filtre === f ? 'bg-[#0D3B66] text-white' : 'text-gray-500 hover:bg-gray-50'
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all capitalize flex items-center gap-2 ${
+                  filtre === f ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-white/50'
                 }`}
               >
                 {f === 'toutes' ? 'Toutes' : f === 'disponibles' ? 'Disponibles' : 'Utilisées'}
-                <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-xs ${
-                  filtre === f ? 'bg-blue-900 text-blue-200' : 'bg-gray-100 text-gray-500'
+                <span className={`px-2 py-0.5 rounded-lg text-[10px] ${
+                  filtre === f ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
                 }`}>
                   {f === 'toutes' ? cles.length : f === 'disponibles' ? nbDispo : nbUtilise}
                 </span>
               </button>
             ))}
           </div>
-          <button onClick={actualiser} className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-50">
-            <RefreshCw size={14} />
+          <button onClick={actualiser} className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-2 font-bold text-sm bg-background px-4 py-2 rounded-xl border border-border">
+            <RefreshCw size={16} /> Actualiser
           </button>
         </div>
 
         {clesFiltrees.length === 0 ? (
-          <div className="text-center py-12 text-gray-400">
-            <KeyRound size={36} className="mx-auto mb-2 opacity-30" />
-            <p className="text-sm">Aucune clé {filtre !== 'toutes' ? `(${filtre})` : ''}. Utilisez le bouton "Générer" ci-dessus.</p>
+          <div className="text-center py-20 text-muted-foreground">
+            <KeyRound size={48} className="mx-auto mb-4 opacity-20" />
+            <p className="text-lg font-bold text-foreground">Aucune clé</p>
+            <p className="text-sm font-medium">Générez une nouvelle clé pour commencer.</p>
           </div>
         ) : (
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-border">
             {clesFiltrees.map(c => {
               const cleVisible = afficherCles[c.id];
               const enEdition = editMode[c.id];
               return (
-                <div key={c.id} className={`px-4 py-3.5 hover:bg-gray-50/50 transition-colors ${c.utilisee ? 'opacity-70' : ''}`}>
-                  <div className="flex items-start gap-3">
-                    {/* Icône statut */}
-                    <div className={`shrink-0 mt-0.5 p-1.5 rounded-lg ${c.utilisee ? 'bg-blue-50' : 'bg-green-50'}`}>
-                      {c.utilisee
-                        ? <ShieldOff size={15} className="text-blue-500" />
-                        : <ShieldCheck size={15} className="text-green-500" />
-                      }
+                <div key={c.id} className={`p-5 hover:bg-muted/30 transition-colors ${c.utilisee ? 'opacity-75 bg-muted/20' : ''}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+                    <div className={`shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${c.utilisee ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-600'}`}>
+                      {c.utilisee ? <ShieldOff size={24} /> : <ShieldCheck size={24} />}
                     </div>
 
-                    {/* Contenu principal */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {/* Matricule */}
-                        <div className="flex items-center gap-1 bg-[#0D3B66]/5 border border-[#0D3B66]/10 rounded-lg px-2 py-1">
-                          <span className="font-mono text-sm font-bold text-[#0D3B66]">{c.matricule}</span>
+                    <div className="flex-1 min-w-0 space-y-3">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <div className="flex items-center gap-2 bg-white border-2 border-border rounded-xl pl-3 pr-1 py-1 shadow-sm">
+                          <span className="font-mono text-sm font-black text-foreground">{c.matricule}</span>
                           <BoutonCopier texte={c.matricule} />
                         </div>
 
-                        {/* Clé secrète (masquée par défaut) */}
-                        <div className="flex items-center gap-1 bg-yellow-50 border border-yellow-200 rounded-lg px-2 py-1">
-                          <span className={`font-mono text-sm font-bold text-yellow-700 ${!cleVisible ? 'blur-sm select-none' : ''}`}>
+                        <div className="flex items-center gap-2 bg-accent/20 border-2 border-accent/40 rounded-xl pl-3 pr-1 py-1 shadow-sm">
+                          <span className={`font-mono text-sm font-black text-[#B45309] transition-all ${!cleVisible ? 'blur-md select-none opacity-50' : ''}`}>
                             {c.cleSecrete}
                           </span>
                           <button
                             onClick={() => setAfficherCles(p => ({ ...p, [c.id]: !cleVisible }))}
-                            className="text-yellow-500 hover:text-yellow-700 p-0.5"
+                            className="text-[#B45309]/60 hover:text-[#B45309] p-2 rounded-lg hover:bg-white/50 transition-colors ml-2"
                             title={cleVisible ? 'Masquer' : 'Révéler'}
                           >
-                            {cleVisible ? <EyeOff size={13} /> : <Eye size={13} />}
+                            {cleVisible ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                           {cleVisible && <BoutonCopier texte={c.cleSecrete} />}
                         </div>
 
-                        {/* Badge statut */}
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                          c.utilisee ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
+                        <span className={`text-xs font-bold px-3 py-1.5 rounded-lg tracking-wide ${
+                          c.utilisee ? 'bg-primary/10 text-primary' : 'bg-green-100 text-green-700'
                         }`}>
-                          {c.utilisee ? 'Utilisée' : 'Disponible'}
+                          {c.utilisee ? 'UTILISÉE' : 'DISPONIBLE'}
                         </span>
                       </div>
 
-                      {/* Note */}
-                      <div className="mt-1.5">
+                      <div className="bg-background rounded-xl p-3 border border-border inline-flex w-full sm:w-auto min-w-[250px]">
                         {enEdition ? (
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 w-full">
                             <input
                               type="text"
-                              className="flex-1 text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                              className="flex-1 text-sm bg-white border border-border rounded-lg px-3 py-1.5 font-medium focus:outline-none focus:border-primary"
                               value={noteEnEdition[c.id] ?? c.note ?? ''}
                               onChange={e => setNoteEnEdition(p => ({ ...p, [c.id]: e.target.value }))}
                               placeholder="Ajouter une note..."
@@ -253,46 +230,35 @@ function OngletClesEnseignants({ onMessage }: { onMessage: (t: 'succes'|'erreur'
                             />
                             <button
                               onClick={() => handleSauvegarderNote(c.id)}
-                              className="text-xs bg-green-600 text-white px-2 py-1 rounded font-medium hover:bg-green-700"
+                              className="text-xs bg-foreground text-background px-3 py-2 rounded-lg font-bold hover:bg-foreground/90 transition-colors"
                             >
                               OK
                             </button>
-                            <button
-                              onClick={() => setEditMode(p => ({ ...p, [c.id]: false }))}
-                              className="text-xs text-gray-400 hover:text-gray-600"
-                            >
-                              ✕
-                            </button>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs text-gray-500 italic">
-                              {c.note || 'Aucune note'}
+                          <div className="flex items-center justify-between w-full gap-4">
+                            <span className={`text-sm font-medium ${c.note ? 'text-foreground' : 'text-muted-foreground italic'}`}>
+                              {c.note || 'Aucune note ajoutée'}
                             </span>
                             <button
                               onClick={() => {
                                 setNoteEnEdition(p => ({ ...p, [c.id]: c.note || '' }));
                                 setEditMode(p => ({ ...p, [c.id]: true }));
                               }}
-                              className="text-gray-300 hover:text-gray-500"
+                              className="text-muted-foreground hover:text-primary transition-colors p-1 bg-white rounded-md shadow-sm border border-border"
                               title="Modifier la note"
                             >
-                              <Pencil size={11} />
+                              <Pencil size={14} />
                             </button>
                           </div>
                         )}
                       </div>
-
-                      {/* Date + info usage */}
-                      <div className="mt-1 text-xs text-gray-400">
-                        Générée le {new Date(c.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        {c.utilisee && ' · Compte créé'}
-                      </div>
                     </div>
 
-                    {/* Action supprimer (uniquement si non utilisée) */}
                     {!c.utilisee && (
-                      <ConfirmDelete onConfirm={() => handleSupprimer(c.id)} />
+                      <div className="sm:self-center">
+                         <ConfirmDelete onConfirm={() => handleSupprimer(c.id)} />
+                      </div>
                     )}
                   </div>
                 </div>
@@ -301,23 +267,10 @@ function OngletClesEnseignants({ onMessage }: { onMessage: (t: 'succes'|'erreur'
           </div>
         )}
       </div>
-
-      {/* Légende d'utilisation */}
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-700">
-        <p className="font-semibold mb-1">📋 Comment distribuer une clé à un enseignant ?</p>
-        <ol className="list-decimal list-inside space-y-1 text-xs text-blue-600">
-          <li>Générez une paire ci-dessus (avec une note pour vous rappeler à qui elle est destinée).</li>
-          <li>Révélez la clé et copiez <strong>le matricule</strong> et <strong>la clé secrète</strong> ensemble.</li>
-          <li>Transmettez-les à l'enseignant par canal sécurisé (papier, email chiffré, etc.).</li>
-          <li>L'enseignant saisit exactement ces deux valeurs lors de son inscription.</li>
-          <li>Une fois utilisée, la paire est verrouillée — elle ne peut plus être réutilisée.</li>
-        </ol>
-      </div>
     </div>
   );
 }
 
-// Bouton de suppression avec double-clic de confirmation
 function ConfirmDelete({ onConfirm }: { onConfirm: () => void }) {
   const [etape, setEtape] = useState<'idle' | 'confirm'>('idle');
 
@@ -333,21 +286,17 @@ function ConfirmDelete({ onConfirm }: { onConfirm: () => void }) {
   return (
     <button
       onClick={handleClick}
-      className={`shrink-0 p-1.5 rounded-lg text-xs transition-colors ${
+      className={`shrink-0 px-4 py-3 sm:p-3 rounded-xl text-sm sm:text-xs font-bold transition-all flex items-center justify-center gap-2 ${
         etape === 'confirm'
-          ? 'bg-red-500 text-white animate-pulse'
-          : 'text-gray-300 hover:text-red-500 hover:bg-red-50'
+          ? 'bg-red-500 text-white shadow-lg shadow-red-500/30 animate-pulse w-full sm:w-auto'
+          : 'bg-white border border-border text-muted-foreground hover:text-red-500 hover:border-red-200 w-full sm:w-auto'
       }`}
-      title={etape === 'confirm' ? 'Confirmer la suppression' : 'Supprimer cette clé'}
     >
-      <Trash2 size={14} />
+      <Trash2 size={16} />
+      <span className="sm:hidden">{etape === 'confirm' ? 'Confirmer' : 'Supprimer'}</span>
     </button>
   );
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// COMPOSANT PRINCIPAL
-// ─────────────────────────────────────────────────────────────────────────────
 
 export function AdminPage() {
   const session = getSession();
@@ -401,129 +350,143 @@ export function AdminPage() {
   };
 
   const onglets: { id: Onglet; label: string; icone: React.ReactNode }[] = [
-    { id: 'stats',        label: 'Statistiques',     icone: <BarChart3 size={15} /> },
-    { id: 'cles',         label: 'Clés Enseignants', icone: <KeyRound size={15} /> },
-    { id: 'salles',       label: 'Salles',            icone: <Building2 size={15} /> },
-    { id: 'utilisateurs', label: 'Utilisateurs',      icone: <Users size={15} /> },
-    { id: 'maintenance',  label: 'Maintenance',        icone: <AlertTriangle size={15} /> },
+    { id: 'stats',        label: 'Statistiques',     icone: <BarChart3 size={18} /> },
+    { id: 'cles',         label: 'Clés',             icone: <KeyRound size={18} /> },
+    { id: 'salles',       label: 'Salles',           icone: <Building2 size={18} /> },
+    { id: 'utilisateurs', label: 'Utilisateurs',     icone: <Users size={18} /> },
+    { id: 'maintenance',  label: 'Maintenance',      icone: <AlertTriangle size={18} /> },
   ];
 
   const roleLabel = (role: string) => ({
-    admin:      { label: 'Admin',      cls: 'bg-red-100 text-red-700' },
+    admin:      { label: 'Admin',      cls: 'bg-primary/10 text-primary' },
     enseignant: { label: 'Enseignant', cls: 'bg-blue-100 text-blue-700' },
     etudiant:   { label: 'Étudiant',   cls: 'bg-green-100 text-green-700' },
-  }[role] || { label: role, cls: 'bg-gray-100 text-gray-600' });
+  }[role] || { label: role, cls: 'bg-muted text-muted-foreground' });
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      {/* En-tête */}
-      <div className="bg-[#0D3B66] text-white">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <LayoutDashboard size={22} className="text-yellow-400" />
-            Tableau de bord Administrateur
-          </h1>
-          <p className="text-blue-200 text-sm mt-0.5">
-            Gestion centralisée — ESGIS SGS v2.0
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 pb-20">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">Administration</h1>
+          <p className="text-muted-foreground font-medium mt-2 text-base">
+            Gestion centralisée de la plateforme.
           </p>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        {/* Message de retour */}
-        {message && (
-          <div className={`flex items-start gap-2 rounded-xl p-3 text-sm mb-4 ${
-            message.type === 'succes'
-              ? 'bg-green-50 border border-green-200 text-green-700'
-              : 'bg-red-50 border border-red-200 text-red-700'
-          }`}>
-            {message.type === 'succes' ? <CheckCircle size={16} className="shrink-0 mt-0.5" /> : <XCircle size={16} className="shrink-0 mt-0.5" />}
-            <span className="break-all">{message.texte}</span>
-          </div>
-        )}
-
-        {/* Onglets */}
-        <div className="flex gap-1 bg-white rounded-xl border border-gray-100 p-1 mb-6 overflow-x-auto">
-          {onglets.map(o => (
-            <button
-              key={o.id}
-              onClick={() => setOnglet(o.id)}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                onglet === o.id
-                  ? 'bg-[#0D3B66] text-white shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              {o.icone}
-              {o.label}
-            </button>
-          ))}
+      {message && (
+        <div className={`flex items-start gap-3 rounded-2xl p-4 text-sm animate-in fade-in slide-in-from-top-4 shadow-sm border ${
+          message.type === 'succes'
+            ? 'bg-green-50 border-green-200 text-green-800'
+            : 'bg-red-50 border-red-200 text-red-800'
+        }`}>
+          {message.type === 'succes' ? <CheckCircle size={20} className="shrink-0 mt-0.5 text-green-500" /> : <XCircle size={20} className="shrink-0 mt-0.5 text-red-500" />}
+          <span className="font-bold break-all">{message.texte}</span>
         </div>
+      )}
 
-        {/* ── STATISTIQUES ── */}
+      <div className="flex gap-2 bg-card rounded-2xl border border-card-border p-2 overflow-x-auto hide-scrollbar shadow-sm">
+        {onglets.map(o => (
+          <button
+            key={o.id}
+            onClick={() => setOnglet(o.id)}
+            className={`flex items-center gap-2.5 px-5 py-3 rounded-xl text-sm font-bold whitespace-nowrap transition-all flex-1 md:flex-none justify-center ${
+              onglet === o.id
+                ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+            }`}
+          >
+            {o.icone}
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-8">
+        {/* STATS */}
         {onglet === 'stats' && (
-          <div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-              <div className="bg-white rounded-xl border border-gray-100 p-5">
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Total salles</p>
-                <p className="text-2xl font-bold text-[#0D3B66] mt-1">{salles.length}</p>
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="bg-card rounded-3xl border border-card-border p-6 shadow-sm flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Building2 size={28} />
+                </div>
+                <div>
+                  <p className="text-3xl font-black text-foreground">{salles.length}</p>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Salles</p>
+                </div>
               </div>
-              <div className="bg-white rounded-xl border border-gray-100 p-5">
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Disponibles</p>
-                <p className="text-2xl font-bold text-green-600 mt-1">
-                  {salles.filter(s => s.statut === 'Disponible').length}
-                </p>
+              <div className="bg-card rounded-3xl border border-card-border p-6 shadow-sm flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                  <CheckCircle size={28} />
+                </div>
+                <div>
+                  <p className="text-3xl font-black text-foreground">{salles.filter(s => s.statut === 'Disponible').length}</p>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Actives</p>
+                </div>
               </div>
-              <div className="bg-white rounded-xl border border-gray-100 p-5">
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Indisponibles</p>
-                <p className="text-2xl font-bold text-red-500 mt-1">
-                  {salles.filter(s => s.statut === 'Indisponible').length}
-                </p>
+              <div className="bg-card rounded-3xl border border-card-border p-6 shadow-sm flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-500 flex items-center justify-center shrink-0">
+                  <XCircle size={28} />
+                </div>
+                <div>
+                  <p className="text-3xl font-black text-foreground">{salles.filter(s => s.statut === 'Indisponible').length}</p>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Inactives</p>
+                </div>
               </div>
-              <div className="bg-white rounded-xl border border-gray-100 p-5">
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Utilisateurs</p>
-                <p className="text-2xl font-bold text-blue-600 mt-1">{utilisateurs.length}</p>
+              <div className="bg-card rounded-3xl border border-card-border p-6 shadow-sm flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                  <Users size={28} />
+                </div>
+                <div>
+                  <p className="text-3xl font-black text-foreground">{utilisateurs.length}</p>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Membres</p>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <h3 className="text-xl font-extrabold text-foreground mt-8 mb-4">Vue par Campus</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {stats.map(s => (
-                <div key={s.campus} className="bg-white rounded-xl border border-gray-100 p-5">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="bg-blue-50 rounded-lg p-2">
-                      <MapPin size={18} className="text-[#0D3B66]" />
+                <div key={s.campus} className="bg-card rounded-3xl border border-card-border p-6 shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 left-0 w-1.5 h-full bg-primary opacity-80" />
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="bg-muted rounded-xl p-2.5">
+                      <MapPin size={24} className="text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-gray-800">{s.campus}</h3>
-                      <p className="text-xs text-gray-500">Campus</p>
+                      <h3 className="font-extrabold text-foreground text-lg">{s.campus}</h3>
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Campus</p>
                     </div>
                   </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Total salles</span>
-                      <span className="font-semibold">{s.totalSalles}</span>
+                  
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center text-sm font-semibold">
+                      <span className="text-muted-foreground">Total salles</span>
+                      <span className="bg-background px-2.5 py-1 rounded-lg border border-border">{s.totalSalles}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-green-600">Disponibles</span>
-                      <span className="font-semibold text-green-600">{s.sallesDisponibles}</span>
+                    <div className="flex justify-between items-center text-sm font-semibold">
+                      <span className="text-muted-foreground">Disponibles</span>
+                      <span className="text-green-600 bg-green-50 px-2.5 py-1 rounded-lg">{s.sallesDisponibles}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-red-500">Indisponibles</span>
-                      <span className="font-semibold text-red-500">{s.sallesIndisponibles}</span>
+                    <div className="flex justify-between items-center text-sm font-semibold">
+                      <span className="text-muted-foreground">Indisponibles</span>
+                      <span className="text-red-500 bg-red-50 px-2.5 py-1 rounded-lg">{s.sallesIndisponibles}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Cours à venir</span>
-                      <span className="font-semibold text-[#0D3B66]">{s.reservationsActives}</span>
+                    <div className="flex justify-between items-center text-sm font-semibold">
+                      <span className="text-muted-foreground">Cours à venir</span>
+                      <span className="text-primary bg-primary/10 px-2.5 py-1 rounded-lg">{s.reservationsActives}</span>
                     </div>
-                    <div>
-                      <div className="flex justify-between text-xs text-gray-500 mb-1">
+                    
+                    <div className="pt-4 border-t border-border">
+                      <div className="flex justify-between text-xs font-bold text-foreground uppercase tracking-widest mb-2">
                         <span>Taux d'indisponibilité</span>
                         <span>{s.tauxOccupation}%</span>
                       </div>
-                      <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="h-3 bg-muted rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all ${
-                            s.tauxOccupation > 50 ? 'bg-red-400' : s.tauxOccupation > 20 ? 'bg-yellow-400' : 'bg-green-400'
+                          className={`h-full rounded-full transition-all duration-1000 ${
+                            s.tauxOccupation > 50 ? 'bg-red-500' : s.tauxOccupation > 20 ? 'bg-accent' : 'bg-green-500'
                           }`}
                           style={{ width: `${s.tauxOccupation}%` }}
                         />
@@ -536,173 +499,150 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* ── CLÉS ENSEIGNANTS ── */}
-        {onglet === 'cles' && (
-          <OngletClesEnseignants onMessage={afficherMessage} />
-        )}
+        {/* CLES */}
+        {onglet === 'cles' && <OngletClesEnseignants onMessage={afficherMessage} />}
 
-        {/* ── SALLES ── */}
+        {/* SALLES */}
         {onglet === 'salles' && (
-          <div>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-base font-semibold text-gray-700">
-                Catalogue des salles ({salles.length})
-              </h2>
-              <button onClick={actualiser} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700">
-                <RefreshCw size={14} />
-                Actualiser
-              </button>
-            </div>
-            <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Salle</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Campus</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden sm:table-cell">Bâtiment</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Cap.</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Statut</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {salles.map(s => (
-                    <tr key={s.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3 font-medium text-gray-800">{s.nom}</td>
-                      <td className="px-4 py-3 text-gray-600">{s.campus}</td>
-                      <td className="px-4 py-3 text-gray-600 hidden sm:table-cell">{s.batiment}</td>
-                      <td className="px-4 py-3 text-center text-gray-600">{s.capacite}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-                          s.statut === 'Disponible' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                        }`}>
-                          {s.statut === 'Disponible' ? <CheckCircle size={11} /> : <XCircle size={11} />}
-                          {s.statut}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <button
-                          onClick={() => toggleStatutSalle(s.id, s.statut)}
-                          className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                            s.statut === 'Disponible'
-                              ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                              : 'bg-green-50 text-green-600 hover:bg-green-100'
-                          }`}
-                        >
-                          {s.statut === 'Disponible' ? 'Désactiver' : 'Réactiver'}
-                        </button>
-                      </td>
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="bg-card rounded-3xl border border-card-border overflow-hidden shadow-sm">
+              <div className="flex justify-between items-center p-6 border-b border-border bg-background/50">
+                <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
+                  <Building2 size={24} className="text-primary" />
+                  État des salles
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-muted/50 border-b border-border text-left">
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs">Salle</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs">Campus</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs hidden sm:table-cell">Bâtiment</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs text-center">Capacité</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs text-center">Statut</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ── UTILISATEURS ── */}
-        {onglet === 'utilisateurs' && (
-          <div>
-            <h2 className="text-base font-semibold text-gray-700 mb-4">
-              Utilisateurs inscrits ({utilisateurs.length})
-            </h2>
-            <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Nom complet</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Matricule</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide">Rôle</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden md:table-cell">Profil</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide hidden lg:table-cell">Inscription</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {utilisateurs.map(u => {
-                    const { label, cls } = roleLabel(u.role);
-                    return (
-                      <tr key={u.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-[#0D3B66] text-white text-xs flex items-center justify-center font-semibold shrink-0">
-                              {u.prenom[0]}{u.nom[0]}
-                            </div>
-                            <span className="font-medium text-gray-800">{u.prenom} {u.nom}</span>
-                          </div>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {salles.map(s => (
+                      <tr key={s.id} className="hover:bg-muted/30 transition-colors font-medium">
+                        <td className="px-6 py-4 text-foreground font-bold text-base">{s.nom}</td>
+                        <td className="px-6 py-4 text-muted-foreground">{s.campus}</td>
+                        <td className="px-6 py-4 text-muted-foreground hidden sm:table-cell">{s.batiment}</td>
+                        <td className="px-6 py-4 text-center">
+                          <span className="bg-background border border-border px-3 py-1.5 rounded-lg">{s.capacite}</span>
                         </td>
-                        <td className="px-4 py-3 font-mono text-gray-600 text-xs">{u.matricule}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>{label}</span>
+                        <td className="px-6 py-4 text-center">
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide ${
+                            s.statut === 'Disponible' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                          }`}>
+                            {s.statut === 'Disponible' ? <CheckCircle size={14} /> : <XCircle size={14} />}
+                            {s.statut}
+                          </span>
                         </td>
-                        <td className="px-4 py-3 text-gray-500 text-xs hidden md:table-cell">
-                          {u.role === 'etudiant' && u.pole ? (
-                            <div className="flex items-center gap-1">
-                              <GraduationCap size={12} className="text-gray-400" />
-                              <span>{u.annee} · {u.pole}</span>
-                            </div>
-                          ) : u.role === 'enseignant' ? (
-                            <span className="text-gray-400">Toutes filières</span>
-                          ) : (
-                            <span className="text-red-400 font-medium">Super admin</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-gray-400 text-xs hidden lg:table-cell">
-                          {new Date(u.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        <td className="px-6 py-4 text-right">
+                          <button
+                            onClick={() => toggleStatutSalle(s.id, s.statut)}
+                            className={`text-xs px-4 py-2 rounded-xl font-bold transition-all shadow-sm ${
+                              s.statut === 'Disponible'
+                                ? 'bg-white border border-border text-red-600 hover:bg-red-50 hover:border-red-200'
+                                : 'bg-white border border-border text-green-600 hover:bg-green-50 hover:border-green-200'
+                            }`}
+                          >
+                            {s.statut === 'Disponible' ? 'Désactiver' : 'Réactiver'}
+                          </button>
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
 
-        {/* ── MAINTENANCE ── */}
+        {/* UTILISATEURS */}
+        {onglet === 'utilisateurs' && (
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="bg-card rounded-3xl border border-card-border overflow-hidden shadow-sm">
+              <div className="flex justify-between items-center p-6 border-b border-border bg-background/50">
+                <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
+                  <Users size={24} className="text-primary" />
+                  Membres de la plateforme
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-muted/50 border-b border-border text-left">
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs">Utilisateur</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs">Matricule</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs">Rôle</th>
+                      <th className="px-6 py-4 font-bold text-muted-foreground uppercase tracking-widest text-xs hidden md:table-cell">Profil</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {utilisateurs.map(u => {
+                      const { label, cls } = roleLabel(u.role);
+                      return (
+                        <tr key={u.id} className="hover:bg-muted/30 transition-colors font-medium">
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center font-bold text-foreground shadow-inner border border-border">
+                                {u.prenom[0]}{u.nom[0]}
+                              </div>
+                              <span className="font-bold text-foreground text-base">{u.prenom} {u.nom}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 font-mono text-muted-foreground font-bold">{u.matricule}</td>
+                          <td className="px-6 py-4">
+                            <span className={`inline-flex px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase ${cls}`}>
+                              {label}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 hidden md:table-cell">
+                            {u.role === 'etudiant' ? (
+                              <div className="text-xs space-y-1">
+                                <div className="font-bold text-foreground">{u.pole}</div>
+                                <div className="text-muted-foreground">{u.filiere.split(',')[0]} · {u.annee}</div>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground italic">Administration</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MAINTENANCE */}
         {onglet === 'maintenance' && (
-          <div className="max-w-lg">
-            <h2 className="text-base font-semibold text-gray-700 mb-4">
-              Opérations de maintenance
-            </h2>
-            <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="bg-red-50 rounded-lg p-2.5 shrink-0">
-                  <Trash2 size={20} className="text-red-500" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-gray-800">Purger l'historique</h3>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Supprime définitivement toutes les réservations passées du localStorage.
-                    Les cours actifs et futurs ne sont pas affectés.
-                  </p>
-                  <div className="mt-3">
-                    <button
-                      onClick={handlePurge}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                        confirmPurge
-                          ? 'bg-red-600 text-white animate-pulse'
-                          : 'bg-red-50 text-red-600 hover:bg-red-100'
-                      }`}
-                    >
-                      <Trash2 size={15} />
-                      {confirmPurge ? 'Cliquer encore pour confirmer' : 'Lancer la purge'}
-                    </button>
-                  </div>
-                </div>
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 max-w-2xl mx-auto">
+            <div className="bg-card rounded-3xl border-2 border-red-100 p-8 text-center shadow-lg shadow-red-500/5">
+              <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <AlertTriangle size={40} className="text-red-500" />
               </div>
-              <div className="border-t border-gray-100 pt-4 flex items-start gap-3">
-                <div className="bg-yellow-50 rounded-lg p-2.5 shrink-0">
-                  <AlertTriangle size={20} className="text-yellow-500" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-800">Information système</h3>
-                  <div className="text-sm text-gray-500 mt-1 space-y-1">
-                    <p>Stockage : <span className="font-mono text-gray-700">localStorage</span></p>
-                    <p>Clés : <span className="font-mono text-gray-700 text-xs">sgs:utilisateurs, sgs:salles, sgs:reservations, sgs:cles-enseignants</span></p>
-                    <p>Version : <span className="font-medium text-[#0D3B66]">SGS ESGIS v2.0</span></p>
-                  </div>
-                </div>
-              </div>
+              <h2 className="text-2xl font-extrabold text-foreground mb-3">Purger l'historique</h2>
+              <p className="text-muted-foreground font-medium text-base mb-8 max-w-md mx-auto">
+                Attention : Cette action va supprimer définitivement toutes les réservations passées. Les cours futurs ne seront pas affectés.
+              </p>
+              
+              <button
+                onClick={handlePurge}
+                className={`w-full py-4 rounded-2xl font-bold text-lg transition-all shadow-xl ${
+                  confirmPurge
+                    ? 'bg-red-500 text-white shadow-red-500/30 scale-[1.02]'
+                    : 'bg-white border-2 border-red-200 text-red-600 hover:bg-red-50'
+                }`}
+              >
+                {confirmPurge ? 'Confirmer la suppression définitive' : 'Purger maintenant'}
+              </button>
             </div>
           </div>
         )}

@@ -1,6 +1,5 @@
 /**
  * Formulaire de création d'une réservation de salle.
- * Accessible uniquement aux enseignants et à l'admin.
  */
 
 import { useState } from 'react';
@@ -39,14 +38,12 @@ export function ReservationForm({ onFermer, onSuccess }: ReservationFormProps) {
   const sallesDisponibles = form.pole ? getSallesParCampus(form.pole as Pole).filter(s => s.statut === 'Disponible') : [];
   const specialitesDispo = form.filiere ? SPECIALITES_PAR_FILIERE[form.filiere as Filiere] : [];
 
-  // Date minimale : aujourd'hui
   const dateMin = new Date().toISOString().split('T')[0];
 
   const maj = (champ: string, valeur: string) => {
     setErreur('');
     setForm(prev => {
       const nouveau = { ...prev, [champ]: valeur };
-      // Réinitialiser les champs dépendants en cascade
       if (champ === 'pole') {
         nouveau.salleId = '';
         nouveau.filiere = '';
@@ -98,106 +95,102 @@ export function ReservationForm({ onFermer, onSuccess }: ReservationFormProps) {
     }
   };
 
-  const inputClass = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white";
-  const labelClass = "block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1";
+  const inputClass = "w-full bg-background border-2 border-border rounded-xl px-4 py-3.5 text-sm font-semibold transition-all focus:outline-none focus:ring-4 focus:ring-primary/20 focus:border-primary placeholder:font-medium";
+  const labelClass = "block text-xs font-bold text-foreground uppercase tracking-widest mb-2";
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        {/* En-tête */}
-        <div className="bg-[#0D3B66] text-white px-6 py-4 rounded-t-2xl flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CalendarPlus size={20} className="text-yellow-400" />
-            <h2 className="text-lg font-bold">Nouvelle réservation</h2>
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-card rounded-3xl shadow-2xl w-full max-w-2xl border border-border my-8 animate-in zoom-in-95 duration-200">
+        <div className="bg-gradient-to-r from-primary to-secondary text-white px-8 py-6 rounded-t-3xl flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-sm"><CalendarPlus size={24} /></div>
+            <h2 className="text-xl font-extrabold tracking-tight">Nouvelle réservation</h2>
           </div>
-          <button onClick={onFermer} className="text-white/70 hover:text-white transition-colors">
+          <button onClick={onFermer} className="text-white/70 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition-colors">
             <X size={20} />
           </button>
         </div>
 
         {succes ? (
-          <div className="p-8 text-center">
-            <CheckCircle size={48} className="text-green-500 mx-auto mb-3" />
-            <p className="text-green-700 font-semibold text-lg">Réservation enregistrée !</p>
-            <p className="text-gray-500 text-sm mt-1">Le planning est mis à jour.</p>
+          <div className="p-12 text-center animate-in fade-in zoom-in duration-500">
+            <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <CheckCircle size={48} className="text-green-500" />
+            </div>
+            <p className="text-green-700 font-extrabold text-2xl">Réservation confirmée !</p>
+            <p className="text-muted-foreground font-medium mt-2">Le planning a été mis à jour.</p>
           </div>
         ) : (
-          <form onSubmit={soumettre} className="p-6 space-y-5">
+          <form onSubmit={soumettre} className="p-8 space-y-6">
             {erreur && (
-              <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl p-4 text-sm font-semibold shadow-sm">
+                <AlertCircle size={20} className="shrink-0 text-red-500 mt-0.5" />
                 <span>{erreur}</span>
               </div>
             )}
 
-            {/* Titre */}
-            <div>
-              <label className={labelClass}>Titre du cours *</label>
-              <input
-                type="text"
-                className={inputClass}
-                placeholder="Ex : Algorithmique — CM"
-                value={form.titre}
-                onChange={e => maj('titre', e.target.value)}
-                required
-              />
-            </div>
-
-            {/* Description */}
-            <div>
-              <label className={labelClass}>Description (optionnel)</label>
-              <textarea
-                className={inputClass}
-                rows={2}
-                placeholder="Détails supplémentaires..."
-                value={form.description}
-                onChange={e => maj('description', e.target.value)}
-              />
-            </div>
-
-            {/* Date + Horaires */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-6">
               <div>
-                <label className={labelClass}>Date *</label>
+                <label className={labelClass}>Titre du cours *</label>
                 <input
-                  type="date"
+                  type="text"
                   className={inputClass}
-                  min={dateMin}
-                  value={form.date}
-                  onChange={e => maj('date', e.target.value)}
+                  placeholder="Ex : Algorithmique — CM"
+                  value={form.titre}
+                  onChange={e => maj('titre', e.target.value)}
                   required
                 />
               </div>
+
               <div>
-                <label className={labelClass}>Début *</label>
-                <input
-                  type="time"
+                <label className={labelClass}>Description (optionnel)</label>
+                <textarea
                   className={inputClass}
-                  value={form.heureDebut}
-                  onChange={e => maj('heureDebut', e.target.value)}
-                  required
+                  rows={2}
+                  placeholder="Matériel requis, consignes..."
+                  value={form.description}
+                  onChange={e => maj('description', e.target.value)}
                 />
               </div>
-              <div>
-                <label className={labelClass}>Fin *</label>
-                <input
-                  type="time"
-                  className={inputClass}
-                  value={form.heureFin}
-                  onChange={e => maj('heureFin', e.target.value)}
-                  required
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelClass}>Date *</label>
+                  <input
+                    type="date"
+                    className={inputClass}
+                    min={dateMin}
+                    value={form.date}
+                    onChange={e => maj('date', e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Début *</label>
+                  <input
+                    type="time"
+                    className={inputClass}
+                    value={form.heureDebut}
+                    onChange={e => maj('heureDebut', e.target.value)}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Fin *</label>
+                  <input
+                    type="time"
+                    className={inputClass}
+                    value={form.heureFin}
+                    onChange={e => maj('heureFin', e.target.value)}
+                    required
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Séparateur */}
-            <div className="border-t border-gray-100 pt-2">
-              <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-3">
-                Affectation de classe (cascade)
-              </p>
+            <hr className="border-border border-dashed" />
 
-              {/* Pôle + Salle */}
-              <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className={labelClass}>Pôle (Campus) *</label>
                   <select
@@ -230,74 +223,70 @@ export function ReservationForm({ onFermer, onSuccess }: ReservationFormProps) {
                   </select>
                 </div>
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className={labelClass}>Filière *</label>
+                  <select
+                    className={inputClass}
+                    value={form.filiere}
+                    onChange={e => maj('filiere', e.target.value)}
+                    required
+                    disabled={!form.pole}
+                  >
+                    <option value="">— Filière —</option>
+                    {FILIERES.map(f => (
+                      <option key={f} value={f}>{f}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Spécialité *</label>
+                  <select
+                    className={inputClass}
+                    value={form.specialite}
+                    onChange={e => maj('specialite', e.target.value)}
+                    required
+                    disabled={!form.filiere}
+                  >
+                    <option value="">— Spécialité —</option>
+                    {specialitesDispo.map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Année *</label>
+                  <select
+                    className={inputClass}
+                    value={form.annee}
+                    onChange={e => maj('annee', e.target.value)}
+                    required
+                    disabled={!form.specialite}
+                  >
+                    <option value="">— Année —</option>
+                    {ANNEES.map(a => (
+                      <option key={a} value={a}>{a}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </div>
 
-            {/* Filière */}
-            <div>
-              <label className={labelClass}>Filière *</label>
-              <select
-                className={inputClass}
-                value={form.filiere}
-                onChange={e => maj('filiere', e.target.value)}
-                required
-                disabled={!form.pole}
-              >
-                <option value="">— Choisir une filière —</option>
-                {FILIERES.map(f => (
-                  <option key={f} value={f}>{f}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Spécialité */}
-            <div>
-              <label className={labelClass}>Spécialité *</label>
-              <select
-                className={inputClass}
-                value={form.specialite}
-                onChange={e => maj('specialite', e.target.value)}
-                required
-                disabled={!form.filiere}
-              >
-                <option value="">— Choisir une spécialité —</option>
-                {specialitesDispo.map(s => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Année */}
-            <div>
-              <label className={labelClass}>Année d'études *</label>
-              <select
-                className={inputClass}
-                value={form.annee}
-                onChange={e => maj('annee', e.target.value)}
-                required
-                disabled={!form.specialite}
-              >
-                <option value="">— Choisir une année —</option>
-                {ANNEES.map(a => (
-                  <option key={a} value={a}>{a}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Boutons */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex gap-4 pt-4">
               <button
                 type="button"
                 onClick={onFermer}
-                className="flex-1 border border-gray-200 text-gray-600 hover:bg-gray-50 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                className="flex-1 bg-white border-2 border-border text-foreground hover:bg-muted px-4 py-4 rounded-2xl text-sm font-bold transition-colors"
               >
                 Annuler
               </button>
               <button
                 type="submit"
                 disabled={chargement}
-                className="flex-1 bg-[#0D3B66] hover:bg-blue-800 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors disabled:opacity-60"
+                className="flex-[2] bg-primary hover:bg-primary/90 text-white px-4 py-4 rounded-2xl text-sm font-bold transition-all shadow-xl shadow-primary/20 disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
               >
-                {chargement ? 'Enregistrement...' : 'Créer la réservation'}
+                {chargement ? 'Enregistrement...' : 'Confirmer la réservation'}
               </button>
             </div>
           </form>

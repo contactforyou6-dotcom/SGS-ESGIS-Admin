@@ -9,7 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import { initialiserStore, getSession } from '@/store/sgs-store';
-import { Navbar } from '@/components/Navbar';
+import { Sidebar } from '@/components/Sidebar';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
@@ -33,61 +33,59 @@ function RootRedirect({ session }: { session: ReturnType<typeof getSession> }) {
 // ── Composant interne qui gère la session et le rendu ──
 function AppRoutes() {
   const [session, setSession] = useState(() => getSession());
-  const [, navigate] = useLocation();
+  const [location] = useLocation();
 
   // Callback déclenché lors des changements de session (login/logout)
   const handleSessionChange = () => {
     setSession(getSession());
   };
 
-  return (
-    <>
-      <Navbar onSessionChange={handleSessionChange} />
+  const isAuthPage = location === '/login' || location === '/register';
 
+  if (isAuthPage) {
+    return (
       <Switch>
-        {/* Page d'accueil : redirige selon l'état de session */}
-        <Route path="/">
-          <RootRedirect session={session} />
-        </Route>
-
-        {/* Authentification */}
         <Route path="/login">
           <LoginPage onSessionChange={handleSessionChange} />
         </Route>
         <Route path="/register">
           <RegisterPage />
         </Route>
-
-        {/* Planning — accessible à tous (connectés ou non) */}
-        <Route path="/planning">
-          <PlanningPage />
-        </Route>
-
-        {/* Historique — connexion requise */}
-        <Route path="/historique">
-          <ProtectedRoute>
-            <HistoryPage />
-          </ProtectedRoute>
-        </Route>
-
-        {/* Salles — connexion requise */}
-        <Route path="/salles">
-          <ProtectedRoute roles={['admin', 'enseignant']}>
-            <SallesPage />
-          </ProtectedRoute>
-        </Route>
-
-        {/* Administration — admin uniquement */}
-        <Route path="/admin">
-          <ProtectedRoute roles={['admin']}>
-            <AdminPage />
-          </ProtectedRoute>
-        </Route>
-
-        {/* 404 */}
-        <Route component={NotFound} />
       </Switch>
-    </>
+    );
+  }
+
+  return (
+    <div className="flex flex-col md:flex-row h-[100dvh] w-full overflow-hidden bg-background">
+      <Sidebar onSessionChange={handleSessionChange} session={session} />
+      
+      <main className="flex-1 overflow-y-auto w-full relative">
+        <Switch>
+          <Route path="/">
+            <RootRedirect session={session} />
+          </Route>
+          <Route path="/planning">
+            <PlanningPage />
+          </Route>
+          <Route path="/historique">
+            <ProtectedRoute>
+              <HistoryPage />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/salles">
+            <ProtectedRoute roles={['admin', 'enseignant']}>
+              <SallesPage />
+            </ProtectedRoute>
+          </Route>
+          <Route path="/admin">
+            <ProtectedRoute roles={['admin']}>
+              <AdminPage />
+            </ProtectedRoute>
+          </Route>
+          <Route component={NotFound} />
+        </Switch>
+      </main>
+    </div>
   );
 }
 

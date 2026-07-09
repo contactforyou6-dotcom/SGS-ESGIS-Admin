@@ -1,7 +1,5 @@
 /**
  * Page Historique SGS-ESGIS v2.0
- * Affiche les réservations passées (date < aujourd'hui).
- * Accessible uniquement aux utilisateurs connectés.
  */
 
 import { useState } from 'react';
@@ -21,48 +19,48 @@ function CarteHistorique({ reservation, peutSupprimer, onSupprimer }: {
   const dateStr = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4 opacity-80 hover:opacity-100 transition-opacity">
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <h3 className="font-medium text-gray-700 text-sm truncate">{reservation.titre}</h3>
+    <div className="bg-card rounded-3xl border border-card-border p-5 opacity-80 hover:opacity-100 transition-all hover:shadow-lg flex flex-col h-full grayscale hover:grayscale-0">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <h3 className="font-extrabold text-foreground text-lg leading-tight truncate">{reservation.titre}</h3>
         {peutSupprimer && (
           <button
             onClick={() => confirm ? onSupprimer(reservation.id) : (setConfirm(true), setTimeout(() => setConfirm(false), 3000))}
-            className={`shrink-0 text-xs px-2 py-1 rounded-lg transition-colors ${
-              confirm ? 'bg-red-500 text-white' : 'text-gray-400 hover:text-red-500'
+            className={`shrink-0 p-2 rounded-xl transition-all text-xs font-bold shadow-sm border ${
+              confirm ? 'bg-red-500 text-white border-red-500 shadow-red-500/20' : 'bg-white border-border text-muted-foreground hover:text-red-500 hover:border-red-200'
             }`}
           >
-            <Trash2 size={12} />
+            <Trash2 size={16} />
           </button>
         )}
       </div>
 
-      <div className="space-y-1 text-xs text-gray-500">
-        <div className="flex items-center gap-1.5">
-          <Calendar size={11} className="text-gray-400" />
-          <span className="capitalize">{dateStr}</span>
+      <div className="space-y-2 text-sm font-semibold text-muted-foreground flex-1">
+        <div className="flex items-center gap-3">
+          <Calendar size={16} className="text-muted-foreground/60" />
+          <span className="capitalize text-foreground">{dateStr}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Clock size={11} className="text-gray-400" />
-          <span>{reservation.heureDebut} – {reservation.heureFin}</span>
+        <div className="flex items-center gap-3">
+          <Clock size={16} className="text-muted-foreground/60" />
+          <span className="text-foreground">{reservation.heureDebut} – {reservation.heureFin}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <MapPin size={11} className="text-gray-400" />
-          <span>{salle ? salle.nom : 'Salle inconnue'}</span>
+        <div className="flex items-center gap-3">
+          <MapPin size={16} className="text-muted-foreground/60" />
+          <span className="text-foreground">{salle ? salle.nom : 'Salle inconnue'}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Users size={11} className="text-gray-400" />
-          <span>{reservation.annee} · {reservation.specialite.split('/')[0].trim()}</span>
+        <div className="flex items-center gap-3">
+          <Users size={16} className="text-muted-foreground/60" />
+          <span className="text-foreground truncate">{reservation.annee} · {reservation.specialite.split('/')[0].trim()}</span>
         </div>
         {enseignant && (
-          <div className="text-gray-400 pt-1">
+          <div className="pt-2 mt-2 border-t border-border/50 text-foreground">
             Par {enseignant.prenom} {enseignant.nom}
           </div>
         )}
       </div>
 
-      <div className="flex gap-1 mt-2 flex-wrap">
-        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{reservation.pole}</span>
-        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+      <div className="flex gap-2 mt-4 pt-3 border-t border-border/50 flex-wrap">
+        <span className="text-[10px] bg-muted text-muted-foreground px-2 py-1 rounded-md font-bold uppercase tracking-widest">{reservation.pole}</span>
+        <span className="text-[10px] bg-muted text-muted-foreground px-2 py-1 rounded-md font-bold uppercase tracking-widest">
           {reservation.filiere.split(',')[0]}
         </span>
       </div>
@@ -97,7 +95,6 @@ export function HistoryPage() {
       )
     : historique;
 
-  // Grouper par mois
   const parMois = new Map<string, Reservation[]>();
   [...affichees]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -110,77 +107,76 @@ export function HistoryPage() {
     });
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      {/* En-tête */}
-      <div className="bg-[#0D3B66] text-white">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <h1 className="text-xl font-bold flex items-center gap-2">
-            <History size={22} className="text-yellow-400" />
-            Historique des cours
-          </h1>
-          <p className="text-blue-200 text-sm mt-0.5">
-            Tous les cours passés — archivés automatiquement
+    <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8 pb-20">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">Historique</h1>
+          <p className="text-muted-foreground font-medium mt-2 text-base">
+            Archives des cours passés.
           </p>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        {/* Barre de recherche */}
-        <div className="bg-white rounded-xl border border-gray-100 p-4 mb-6 flex items-center gap-3">
-          <Search size={18} className="text-gray-400 shrink-0" />
+      <div className="bg-card rounded-3xl border border-card-border p-3 flex flex-col md:flex-row items-center gap-3 shadow-sm">
+        <div className="relative flex-1 w-full">
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
-            className="flex-1 text-sm focus:outline-none"
-            placeholder="Rechercher dans l'historique (titre, filière, spécialité, campus...)"
+            className="w-full bg-background border-none rounded-2xl pl-12 pr-4 py-4 text-sm font-semibold transition-all focus:outline-none focus:ring-4 focus:ring-primary/10 placeholder:font-medium"
+            placeholder="Rechercher dans l'historique..."
             value={recherche}
             onChange={e => setRecherche(e.target.value)}
           />
-          <span className="text-xs text-gray-400 shrink-0">
-            {affichees.length} cours trouvé{affichees.length !== 1 ? 's' : ''}
-          </span>
         </div>
-
-        {erreur && (
-          <div className="flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm mb-4">
-            <AlertCircle size={16} />
-            {erreur}
-          </div>
-        )}
-
-        {parMois.size === 0 ? (
-          <div className="text-center py-20 text-gray-400">
-            <History size={48} className="mx-auto mb-3 opacity-30" />
-            <p className="font-medium text-gray-500">Aucun historique disponible</p>
-            <p className="text-sm mt-1">Les cours passés apparaîtront ici automatiquement.</p>
-          </div>
-        ) : (
-          <div className="space-y-8">
-            {Array.from(parMois.entries()).map(([mois, items]) => (
-              <div key={mois}>
-                <div className="flex items-center gap-2 mb-3">
-                  <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide capitalize">{mois}</h2>
-                  <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
-                    {items.length} cours
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                  {items.map(r => (
-                    <CarteHistorique
-                      key={r.id}
-                      reservation={r}
-                      peutSupprimer={
-                        session?.role === 'admin' ||
-                        (session?.role === 'enseignant' && r.enseignantId === session.utilisateurId)
-                      }
-                      onSupprimer={handleSupprimer}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="px-5 py-3 bg-muted rounded-2xl border border-border text-sm font-bold text-muted-foreground whitespace-nowrap hidden md:block">
+          {affichees.length} cours archivés
+        </div>
       </div>
+
+      {erreur && (
+        <div className="flex items-center gap-3 bg-red-50 border border-red-100 text-red-700 rounded-2xl p-4 text-sm shadow-sm font-bold">
+          <AlertCircle size={20} className="text-red-500" />
+          {erreur}
+        </div>
+      )}
+
+      {parMois.size === 0 ? (
+        <div className="text-center py-32 bg-white rounded-3xl border border-border border-dashed">
+          <History size={64} className="mx-auto mb-4 text-muted-foreground/30" />
+          <p className="text-xl font-extrabold text-foreground mb-2">Aucun historique</p>
+          <p className="text-muted-foreground font-medium max-w-sm mx-auto">
+            Les cours passés apparaîtront ici automatiquement une fois leur date révolue.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-12">
+          {Array.from(parMois.entries()).map(([mois, items]) => (
+            <div key={mois} className="relative">
+              <div className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl pb-4 mb-4 flex items-center gap-3">
+                <h2 className="text-base font-extrabold text-foreground uppercase tracking-widest capitalize px-4 py-2 bg-white border border-border rounded-xl shadow-sm">
+                  {mois}
+                </h2>
+                <span className="text-xs bg-muted text-muted-foreground px-3 py-1.5 rounded-lg font-bold">
+                  {items.length} cours
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                {items.map(r => (
+                  <CarteHistorique
+                    key={r.id}
+                    reservation={r}
+                    peutSupprimer={
+                      session?.role === 'admin' ||
+                      (session?.role === 'enseignant' && r.enseignantId === session.utilisateurId)
+                    }
+                    onSupprimer={handleSupprimer}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
