@@ -1,7 +1,7 @@
 /**
  * Page d'inscription SGS-ESGIS v2.0
- * - Onglet Étudiant : champs + cascade Pôle/Filière/Spécialité/Année
- * - Onglet Enseignant : champs + clé secrète obligatoire
+ * - Onglet Étudiant  : cascade Pôle → Filière → Spécialité → Année
+ * - Onglet Enseignant : matricule pré-assigné par admin + clé secrète nominative
  * L'inscription Admin est strictement interdite via ce formulaire.
  */
 
@@ -10,79 +10,80 @@ import { useLocation, Link } from 'wouter';
 import {
   POLES, FILIERES, SPECIALITES_PAR_FILIERE, ANNEES,
   Pole, Filiere, Annee,
-  inscrireEtudiant, inscrireEnseignant
+  inscrireEtudiant, inscrireEnseignant,
 } from '@/store/sgs-store';
-import { BookOpen, AlertCircle, CheckCircle, Eye, EyeOff, GraduationCap, Users } from 'lucide-react';
+import {
+  BookOpen, AlertCircle, CheckCircle, Eye, EyeOff,
+  GraduationCap, Users, KeyRound, Info,
+} from 'lucide-react';
 
 export function RegisterPage() {
   const [, navigate] = useLocation();
   const [onglet, setOnglet] = useState<'etudiant' | 'enseignant'>('etudiant');
 
-  // Champs communs
-  const [nom, setNom] = useState('');
-  const [prenom, setPrenom] = useState('');
-  const [matricule, setMatricule] = useState('');
-  const [motDePasse, setMotDePasse] = useState('');
-  const [afficherMDP, setAfficherMDP] = useState(false);
+  // ── Champs communs ──
+  const [nom, setNom]           = useState('');
+  const [prenom, setPrenom]     = useState('');
+  const [motDePasse, setMDP]    = useState('');
+  const [afficherMDP, setVMDP]  = useState(false);
 
-  // Étudiant uniquement
-  const [pole, setPole] = useState<Pole | ''>('');
-  const [filiere, setFiliere] = useState<Filiere | ''>('');
-  const [specialite, setSpecialite] = useState('');
-  const [annee, setAnnee] = useState<Annee | ''>('');
+  // ── Étudiant ──
+  const [matriculeEtu, setMatriculeEtu] = useState('');
+  const [pole, setPole]         = useState<Pole | ''>('');
+  const [filiere, setFiliere]   = useState<Filiere | ''>('');
+  const [specialite, setSpec]   = useState('');
+  const [annee, setAnnee]       = useState<Annee | ''>('');
 
-  // Enseignant uniquement
-  const [cleSecrete, setCleSecrete] = useState('');
-  const [afficherCle, setAfficherCle] = useState(false);
+  // ── Enseignant ──
+  const [matriculeEns, setMatriculeEns]   = useState('');
+  const [cleSecrete, setCle]              = useState('');
+  const [afficherCle, setVCle]            = useState(false);
 
-  const [erreur, setErreur] = useState('');
-  const [succes, setSucces] = useState(false);
-  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur]   = useState('');
+  const [succes, setSucces]   = useState(false);
+  const [chargement, setCh]   = useState(false);
 
   const specialitesDispo = filiere ? SPECIALITES_PAR_FILIERE[filiere as Filiere] : [];
 
-  const reinitialiserChamps = () => {
-    setNom(''); setPrenom(''); setMatricule(''); setMotDePasse('');
-    setPole(''); setFiliere(''); setSpecialite(''); setAnnee('');
-    setCleSecrete(''); setErreur('');
+  const reinitialiser = () => {
+    setNom(''); setPrenom(''); setMDP('');
+    setMatriculeEtu(''); setPole(''); setFiliere(''); setSpec(''); setAnnee('');
+    setMatriculeEns(''); setCle(''); setErreur('');
   };
 
-  const changerOnglet = (nouvel: 'etudiant' | 'enseignant') => {
-    setOnglet(nouvel);
-    reinitialiserChamps();
+  const changerOnglet = (o: 'etudiant' | 'enseignant') => {
+    setOnglet(o);
+    reinitialiser();
   };
 
   const soumettre = (e: React.FormEvent) => {
     e.preventDefault();
-    setChargement(true);
+    setCh(true);
     setErreur('');
 
-    let resultat;
-
+    let res;
     if (onglet === 'etudiant') {
-      resultat = inscrireEtudiant({
-        nom, prenom, matricule, motDePasse,
-        pole: pole as Pole,
-        filiere: filiere as Filiere,
-        specialite,
-        annee: annee as Annee,
+      res = inscrireEtudiant({
+        nom, prenom, matricule: matriculeEtu, motDePasse,
+        pole: pole as Pole, filiere: filiere as Filiere, specialite, annee: annee as Annee,
       });
     } else {
-      resultat = inscrireEnseignant({ nom, prenom, matricule, motDePasse, cleSecrete });
+      res = inscrireEnseignant({
+        nom, prenom, matricule: matriculeEns, motDePasse, cleSecrete,
+      });
     }
 
-    setChargement(false);
-
-    if (resultat.succes) {
+    setCh(false);
+    if (res.succes) {
       setSucces(true);
       setTimeout(() => navigate('/login'), 2500);
     } else {
-      setErreur(resultat.erreur || 'Erreur lors de l\'inscription.');
+      setErreur(res.erreur || 'Erreur lors de l\'inscription.');
     }
   };
 
-  const inputClass = "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
-  const labelClass = "block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1";
+  const inputCls = "w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
+  const labelCls = "block text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1";
 
   if (succes) {
     return (
@@ -143,96 +144,83 @@ export function RegisterPage() {
               </div>
             )}
 
-            {/* Nom + Prénom */}
+            {/* Prénom + Nom */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelClass}>Prénom *</label>
-                <input type="text" className={inputClass} placeholder="Kofi"
+                <label className={labelCls}>Prénom *</label>
+                <input type="text" className={inputCls} placeholder="Kofi"
                   value={prenom} onChange={e => setPrenom(e.target.value)} required />
               </div>
               <div>
-                <label className={labelClass}>Nom *</label>
-                <input type="text" className={inputClass} placeholder="MENSAH"
+                <label className={labelCls}>Nom *</label>
+                <input type="text" className={inputCls} placeholder="MENSAH"
                   value={nom} onChange={e => setNom(e.target.value)} required />
               </div>
             </div>
 
-            {/* Matricule */}
-            <div>
-              <label className={labelClass}>Numéro de matricule *</label>
-              <input type="text" className={inputClass}
-                placeholder={onglet === 'etudiant' ? 'Ex : M23-INF-048' : 'Ex : ENS-2024-012'}
-                value={matricule} onChange={e => setMatricule(e.target.value)} required />
-            </div>
-
             {/* Mot de passe */}
             <div>
-              <label className={labelClass}>Mot de passe * (min. 6 caractères)</label>
+              <label className={labelCls}>Mot de passe * (min. 6 caractères)</label>
               <div className="relative">
                 <input
                   type={afficherMDP ? 'text' : 'password'}
-                  className={`${inputClass} pr-10`}
+                  className={`${inputCls} pr-10`}
                   placeholder="Choisissez un mot de passe sécurisé"
                   value={motDePasse}
-                  onChange={e => setMotDePasse(e.target.value)}
+                  onChange={e => setMDP(e.target.value)}
                   minLength={6}
                   required
                 />
-                <button type="button" onClick={() => setAfficherMDP(!afficherMDP)}
+                <button type="button" onClick={() => setVMDP(!afficherMDP)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   {afficherMDP ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            {/* ── Champs spécifiques Étudiant ── */}
+            {/* ────────── ÉTUDIANT ────────── */}
             {onglet === 'etudiant' && (
               <>
+                <div>
+                  <label className={labelCls}>Numéro de matricule *</label>
+                  <input type="text" className={inputCls}
+                    placeholder="Ex : M23-INF-048"
+                    value={matriculeEtu} onChange={e => setMatriculeEtu(e.target.value)} required />
+                </div>
+
                 <div className="border-t border-gray-100 pt-3">
                   <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-3">
                     Profil académique (obligatoire)
                   </p>
-
                   <div className="space-y-3">
-                    {/* Pôle */}
                     <div>
-                      <label className={labelClass}>Pôle / Campus *</label>
-                      <select className={inputClass} value={pole}
-                        onChange={e => { setPole(e.target.value as Pole); setFiliere(''); setSpecialite(''); setAnnee(''); }}
-                        required>
+                      <label className={labelCls}>Pôle / Campus *</label>
+                      <select className={inputCls} value={pole} required
+                        onChange={e => { setPole(e.target.value as Pole); setFiliere(''); setSpec(''); setAnnee(''); }}>
                         <option value="">— Sélectionner votre campus —</option>
                         {POLES.map(p => <option key={p} value={p}>{p}</option>)}
                       </select>
                     </div>
-
-                    {/* Filière */}
                     <div>
-                      <label className={labelClass}>Filière *</label>
-                      <select className={inputClass} value={filiere}
-                        onChange={e => { setFiliere(e.target.value as Filiere); setSpecialite(''); setAnnee(''); }}
-                        required disabled={!pole}>
+                      <label className={labelCls}>Filière *</label>
+                      <select className={inputCls} value={filiere} required disabled={!pole}
+                        onChange={e => { setFiliere(e.target.value as Filiere); setSpec(''); setAnnee(''); }}>
                         <option value="">— Sélectionner votre filière —</option>
                         {FILIERES.map(f => <option key={f} value={f}>{f}</option>)}
                       </select>
                     </div>
-
-                    {/* Spécialité */}
                     <div>
-                      <label className={labelClass}>Spécialité *</label>
-                      <select className={inputClass} value={specialite}
-                        onChange={e => { setSpecialite(e.target.value); setAnnee(''); }}
-                        required disabled={!filiere}>
+                      <label className={labelCls}>Spécialité *</label>
+                      <select className={inputCls} value={specialite} required disabled={!filiere}
+                        onChange={e => { setSpec(e.target.value); setAnnee(''); }}>
                         <option value="">— Sélectionner votre spécialité —</option>
                         {specialitesDispo.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
-
-                    {/* Année */}
                     <div>
-                      <label className={labelClass}>Année d'études *</label>
-                      <select className={inputClass} value={annee}
-                        onChange={e => setAnnee(e.target.value as Annee)}
-                        required disabled={!specialite}>
+                      <label className={labelCls}>Année d'études *</label>
+                      <select className={inputCls} value={annee} required disabled={!specialite}
+                        onChange={e => setAnnee(e.target.value as Annee)}>
                         <option value="">— Sélectionner votre année —</option>
                         {ANNEES.map(a => <option key={a} value={a}>{a}</option>)}
                       </select>
@@ -242,30 +230,70 @@ export function RegisterPage() {
               </>
             )}
 
-            {/* ── Champs spécifiques Enseignant ── */}
+            {/* ────────── ENSEIGNANT ────────── */}
             {onglet === 'enseignant' && (
-              <div className="border-t border-gray-100 pt-3">
-                <p className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-3">
-                  Vérification administrative
-                </p>
+              <div className="space-y-4">
+                {/* Encart informatif */}
+                <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 flex gap-2.5">
+                  <Info size={16} className="text-blue-500 shrink-0 mt-0.5" />
+                  <div className="text-xs text-blue-700 space-y-1">
+                    <p className="font-semibold">Identifiants fournis par l'administration</p>
+                    <p>
+                      Pour s'inscrire comme enseignant, vous devez disposer d'un <strong>matricule</strong> et
+                      d'une <strong>clé secrète</strong> personnelle, générés spécifiquement pour vous
+                      par l'administrateur du système via le tableau de bord d'administration.
+                    </p>
+                    <p>Contactez le service de scolarité de l'ESGIS si vous ne les avez pas encore reçus.</p>
+                  </div>
+                </div>
+
+                {/* Matricule pré-assigné */}
                 <div>
-                  <label className={labelClass}>Clé secrète administrative *</label>
+                  <label className={labelCls}>
+                    <span className="flex items-center gap-1.5">
+                      Matricule enseignant *
+                      <span className="text-blue-500 font-normal normal-case tracking-normal">
+                        (fourni par l'admin)
+                      </span>
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    className={`${inputCls} font-mono`}
+                    placeholder="Ex : ENS-2026-001"
+                    value={matriculeEns}
+                    onChange={e => setMatriculeEns(e.target.value)}
+                    required
+                  />
+                </div>
+
+                {/* Clé secrète nominative */}
+                <div>
+                  <label className={labelCls}>
+                    <span className="flex items-center gap-1.5">
+                      <KeyRound size={13} className="text-yellow-500" />
+                      Clé secrète administrative *
+                      <span className="text-blue-500 font-normal normal-case tracking-normal">
+                        (liée à votre matricule)
+                      </span>
+                    </span>
+                  </label>
                   <div className="relative">
                     <input
                       type={afficherCle ? 'text' : 'password'}
-                      className={`${inputClass} pr-10`}
-                      placeholder="Clé fournie par l'administration ESGIS"
+                      className={`${inputCls} pr-10 font-mono`}
+                      placeholder="Ex : CLE-A3F2-K9P1-X7M4"
                       value={cleSecrete}
-                      onChange={e => setCleSecrete(e.target.value)}
+                      onChange={e => setCle(e.target.value)}
                       required
                     />
-                    <button type="button" onClick={() => setAfficherCle(!afficherCle)}
+                    <button type="button" onClick={() => setVCle(!afficherCle)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       {afficherCle ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
                   <p className="text-xs text-gray-400 mt-1">
-                    Cette clé est fournie par le service de scolarité de l'ESGIS.
+                    Cette clé est unique et à usage unique — elle sera verrouillée après votre inscription.
                   </p>
                 </div>
               </div>
@@ -274,9 +302,9 @@ export function RegisterPage() {
             <button
               type="submit"
               disabled={chargement}
-              className="w-full bg-[#0D3B66] hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 mt-2"
+              className="w-full bg-[#0D3B66] hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50 mt-1"
             >
-              {chargement ? 'Inscription...' : "Créer mon compte"}
+              {chargement ? 'Inscription...' : 'Créer mon compte'}
             </button>
           </form>
 

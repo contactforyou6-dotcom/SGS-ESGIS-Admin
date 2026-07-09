@@ -51,8 +51,11 @@ export const SPECIALITES_PAR_FILIERE: Record<Filiere, string[]> = {
 export const ANNEES = ['Licence 1', 'Licence 2', 'Licence 3', 'Master 1', 'Master 2'] as const;
 export type Annee = typeof ANNEES[number];
 
-/** Clé secrète administrative pour les enseignants */
-export const CLE_ENSEIGNANT = 'ENS-ESGIS-2026';
+/**
+ * @deprecated — remplacé par le système de clés nominatives par matricule.
+ * Conservé uniquement pour la rétrocompatibilité du type DonneesInscriptionEnseignant.
+ */
+export const CLE_ENSEIGNANT_GLOBALE = 'ENS-ESGIS-2026'; // n'est plus utilisée pour la validation
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INTERFACES
@@ -96,6 +99,20 @@ export interface Reservation {
   filiere: Filiere;
   specialite: string;
   annee: Annee;
+  createdAt: string;
+}
+
+/**
+ * Credential pré-généré par l'admin pour un enseignant.
+ * Chaque paire (matricule + cleSecrete) est unique et à usage unique.
+ */
+export interface CleEnseignant {
+  id: string;
+  matricule: string;       // Ex : ENS-2026-001
+  cleSecrete: string;      // Ex : CLE-A3F2-K9P1-X7M4
+  note?: string;           // Commentaire libre de l'admin (ex: "Pour M. Kofi MENSAH")
+  utilisee: boolean;       // Passe à true lors de l'inscription de l'enseignant
+  utiliseeParId?: string;  // ID de l'utilisateur qui a consommé cette clé
   createdAt: string;
 }
 
@@ -153,10 +170,11 @@ function dateLocaleAujourdhui(): string {
 // CLÉS localStorage
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CLE_UTILISATEURS = 'sgs:utilisateurs';
-const CLE_SALLES       = 'sgs:salles';
-const CLE_RESERVATIONS = 'sgs:reservations';
-const CLE_SESSION      = 'sgs:session';
+const CLE_UTILISATEURS      = 'sgs:utilisateurs';
+const CLE_SALLES            = 'sgs:salles';
+const CLE_RESERVATIONS      = 'sgs:reservations';
+const CLE_SESSION           = 'sgs:session';
+const CLE_CLES_ENSEIGNANTS  = 'sgs:cles-enseignants';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPERS DE LECTURE / ÉCRITURE
@@ -181,7 +199,13 @@ function ecrire<T>(cle: string, data: T[]): void {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function initialiserStore(): void {
-  // Ne réinitialiser que si les données sont absentes
+  // Migration douce : s'assurer que la collection des clés enseignants existe
+  // même sur des installations existantes (avant l'ajout de cette fonctionnalité).
+  if (!localStorage.getItem(CLE_CLES_ENSEIGNANTS)) {
+    ecrire(CLE_CLES_ENSEIGNANTS, []);
+  }
+
+  // Ne réinitialiser le reste que si les données sont absentes
   if (!localStorage.getItem('sgs:init')) {
     // Compte administrateur par défaut
     const adminDefaut: Utilisateur = {
@@ -348,7 +372,12 @@ export function inscrireEtudiant(donnees: DonneesInscriptionEtudiant): ResultatI
   return { succes: true };
 }
 
-/** Inscription d'un enseignant (avec clé secrète obligatoire) */
+/**
+ * Inscription d'un enseignant.
+ * Le matricule ET la clé secrète doivent correspondre exactement à une paire
+ * pré-générée par l'administrateur (système de clés nominatives).
+ * La paire est marquée "utilisée" après l'inscription (usage unique).
+ */
 export function inscrireEnseignant(donnees: DonneesInscriptionEnseignant): ResultatInscription {
   const { nom, prenom, matricule, motDePasse, cleSecrete } = donnees;
 
@@ -357,32 +386,178 @@ export function inscrireEnseignant(donnees: DonneesInscriptionEnseignant): Resul
     return { succes: false, erreur: 'Tous les champs sont obligatoires.' };
   }
 
-  // Vérification de la clé secrète — bloquant
-  if (cleSecrete.trim() !== CLE_ENSEIGNANT) {
-    return { succes: false, erreur: 'Clé administrative invalide. Inscription refusée.' };
-  }
-
   if (motDePasse.length < 6) {
     return { succes: false, erreur: 'Le mot de passe doit contenir au moins 6 caractères.' };
   }
 
-  const utilisateurs = lire<Utilisateur>(CLE_UTILISATEURS);
+  const matriculeNorm = matricule.trim().toUpperCase();
+  const cleNorm       = cleSecrete.trim().toUpperCase();
 
-  if (utilisateurs.some((u) => u.matricule.toLowerCase() === matricule.trim().toLowerCase())) {
-    return { succes: false, erreur: 'Ce matricule est déjà utilisé.' };
+  // Vérification de la paire (matricule, cleSecrete) dans le registre admin
+  const cles = lire<CleEnseignant>(CLE_CLES_ENSEIGNANTS);
+  const paire = cles.find(
+    (c) => c.matricule.toUpperCase() === matriculeNorm && c.cleSecrete.toUpperCase() === cleNorm
+  );
+
+  if (!paire) {
+    return { succes: false, erreur: 'Couple matricule / clé administrative invalide. Vérifiez les identifiants fournis par l\'administration.' };
   }
 
+  if (paire.utilisee) {
+    return { succes: false, erreur: 'Cette clé a déjà été utilisée. Contactez l\'administrateur pour en obtenir une nouvelle.' };
+  }
+
+  const utilisateurs = lire<Utilisateur>(CLE_UTILISATEURS);
+
+  // Vérification que le matricule n'est pas déjà inscrit
+  if (utilisateurs.some((u) => u.matricule.toUpperCase() === matriculeNorm)) {
+    return { succes: false, erreur: 'Ce matricule est déjà enregistré. Connectez-vous directement.' };
+  }
+
+  // Création du compte enseignant
+  const nouvelId = genId();
   const nouvelEnseignant: Utilisateur = {
-    id: genId(),
+    id: nouvelId,
     nom: nom.trim(),
     prenom: prenom.trim(),
-    matricule: matricule.trim().toUpperCase(),
+    matricule: matriculeNorm,
     motDePasseHash: hashMotDePasse(motDePasse),
     role: 'enseignant',
     createdAt: new Date().toISOString(),
   };
 
+  // Marquer la paire comme utilisée (usage unique)
+  const clesMAJ = cles.map((c) =>
+    c.id === paire.id ? { ...c, utilisee: true, utiliseeParId: nouvelId } : c
+  );
+
   ecrire(CLE_UTILISATEURS, [...utilisateurs, nouvelEnseignant]);
+  ecrire(CLE_CLES_ENSEIGNANTS, clesMAJ);
+  return { succes: true };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GESTION DES CLÉS ENSEIGNANTS (admin uniquement)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Génère un segment aléatoire de 4 caractères alphanumériques majuscules.
+ */
+function genSegment(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Sans 0,O,1,I pour éviter la confusion
+  let seg = '';
+  for (let i = 0; i < 4; i++) {
+    seg += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return seg;
+}
+
+/**
+ * Retourne toutes les clés enseignants pré-générées (admin uniquement).
+ */
+export function getClesEnseignants(session: Session): CleEnseignant[] {
+  if (session.role !== 'admin') return [];
+  return lire<CleEnseignant>(CLE_CLES_ENSEIGNANTS);
+}
+
+/**
+ * Génère une nouvelle paire (matricule unique + clé secrète unique) pour un enseignant.
+ * Le matricule suit le format ENS-YYYY-NNN.
+ * La clé suit le format CLE-XXXX-XXXX-XXXX.
+ */
+export function genererCleEnseignant(
+  note: string | undefined,
+  session: Session
+): { succes: boolean; erreur?: string; cle?: CleEnseignant } {
+  if (session.role !== 'admin') {
+    return { succes: false, erreur: 'Accès refusé. Réservé à l\'administrateur.' };
+  }
+
+  const cles = lire<CleEnseignant>(CLE_CLES_ENSEIGNANTS);
+  const annee = new Date().getFullYear();
+
+  // Déterminer le prochain numéro séquentiel de l'année en cours
+  const prefixeAnnee = `ENS-${annee}-`;
+  const numerosExistants = cles
+    .filter((c) => c.matricule.startsWith(prefixeAnnee))
+    .map((c) => parseInt(c.matricule.replace(prefixeAnnee, ''), 10))
+    .filter((n) => !isNaN(n));
+  const prochain = numerosExistants.length > 0 ? Math.max(...numerosExistants) + 1 : 1;
+  const matricule = `${prefixeAnnee}${String(prochain).padStart(3, '0')}`;
+
+  // Générer une clé secrète unique (avec protection contre l'épuisement des tentatives)
+  let cleSecrete = '';
+  let unique = false;
+  for (let tentative = 0; tentative < 100; tentative++) {
+    const candidat = `CLE-${genSegment()}-${genSegment()}-${genSegment()}`;
+    if (!cles.some((c) => c.cleSecrete === candidat)) {
+      cleSecrete = candidat;
+      unique = true;
+      break;
+    }
+  }
+
+  // Sécurité : si aucune clé unique n'a pu être générée (cas extrêmement improbable)
+  if (!unique || !cleSecrete) {
+    return { succes: false, erreur: 'Impossible de générer une clé unique après 100 tentatives. Réessayez.' };
+  }
+
+  // Vérification défensive finale avant écriture (double unicité sur matricule et clé)
+  if (cles.some((c) => c.matricule === matricule || c.cleSecrete === cleSecrete)) {
+    return { succes: false, erreur: 'Collision détectée lors de la génération. Réessayez.' };
+  }
+
+  const nouvelleCle: CleEnseignant = {
+    id: genId(),
+    matricule,
+    cleSecrete,
+    note: note?.trim() || undefined,
+    utilisee: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  ecrire(CLE_CLES_ENSEIGNANTS, [...cles, nouvelleCle]);
+  return { succes: true, cle: nouvelleCle };
+}
+
+/**
+ * Supprime une clé non utilisée (admin uniquement).
+ * Impossible de révoquer une clé déjà consommée par un enseignant inscrit.
+ */
+export function supprimerCleEnseignant(
+  cleId: string,
+  session: Session
+): { succes: boolean; erreur?: string } {
+  if (session.role !== 'admin') {
+    return { succes: false, erreur: 'Accès refusé.' };
+  }
+
+  const cles = lire<CleEnseignant>(CLE_CLES_ENSEIGNANTS);
+  const cle = cles.find((c) => c.id === cleId);
+
+  if (!cle) return { succes: false, erreur: 'Clé introuvable.' };
+  if (cle.utilisee) {
+    return { succes: false, erreur: 'Impossible de supprimer une clé déjà utilisée par un enseignant inscrit.' };
+  }
+
+  ecrire(CLE_CLES_ENSEIGNANTS, cles.filter((c) => c.id !== cleId));
+  return { succes: true };
+}
+
+/**
+ * Met à jour la note associée à une clé (admin uniquement).
+ */
+export function mettreAJourNoteCle(
+  cleId: string,
+  note: string,
+  session: Session
+): { succes: boolean; erreur?: string } {
+  if (session.role !== 'admin') return { succes: false, erreur: 'Accès refusé.' };
+  const cles = lire<CleEnseignant>(CLE_CLES_ENSEIGNANTS);
+  const idx = cles.findIndex((c) => c.id === cleId);
+  if (idx === -1) return { succes: false, erreur: 'Clé introuvable.' };
+  cles[idx] = { ...cles[idx], note: note.trim() || undefined };
+  ecrire(CLE_CLES_ENSEIGNANTS, cles);
   return { succes: true };
 }
 
